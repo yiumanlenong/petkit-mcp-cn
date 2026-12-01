@@ -138,17 +138,46 @@ Set the following environment variables before starting the server:
 ```bash
 export PETKIT_EMAIL="your@email.com"
 export PETKIT_PASSWORD="yourpassword"
-export PETKIT_REGION="中国"   # must match the exact region name shown in the PetKit app
+export PETKIT_REGION="China"   # must match the name the regionservers API returns;
+                               # the server sends an en-US Accept-Language header, so the list
+                               # comes back in English - "China", not "中国"
 export PETKIT_TIMEZONE="Asia/Shanghai"   # optional, defaults to the host's own timezone
+export PETKIT_SESSION_FILE="$HOME/.petkit-mcp-cn/session.json"   # optional, login session cache
 ```
 
 **Note:** PetKit account passwords are capped at 6-14 characters. A longer password
 fails login with a generic "incorrect username or password" error indistinguishable
 from an actually-wrong one - if login fails unexpectedly, check that first.
 
-**Note:** The first tool call signs in to the PetKit cloud and will sign out the mobile
-app - a PetKit account allows only one session at a time. Sign back in on your phone
-whenever you need the app again.
+**Note:** Mainland-China accounts sign in with their **phone number**, not an email -
+put the registered phone number in `PETKIT_EMAIL`. Signing in with an email fails
+with error 125 ("phone number is not registered").
+
+**Session cache:** the login session lasts ~36 hours and is cached at
+`~/.petkit-mcp-cn/session.json` (owner-only; `PETKIT_SESSION_FILE` overrides the
+path, empty string disables it). A later run reuses it instead of logging in again.
+A fresh login signs the mobile app out (one session per account), a reused session
+does not; when the cached session expires, or the phone app signs in first and
+invalidates it, the next call re-logs in once (signing the app out that one time)
+and re-caches.
+
+**Recommended: give the server its own account.** The session cache only reduces
+sign-outs, it cannot fix them: one PetKit account allows one session, so sharing
+your main account between the phone app and this server means they keep signing
+each other out (verified live: signing in on the app invalidates the cached
+session immediately). Instead, register a second PetKit account for the server:
+
+1. Register a second account with another phone number (mainland-China accounts
+   register and sign in by phone number).
+2. From your main account in the app, share the devices with it: open PetKit,
+   tap + at the top right, pick the device to share, then Settings → Share.
+3. Point the server at the second account (its phone number in `PETKIT_EMAIL`).
+
+The two accounts are independent sessions that never disturb each other, so the
+app stays signed in. Shared devices show up in the second account's family
+groups and the server de-duplicates them when listing. What the second account
+can see or do (including remote feeding or changing plans) depends on the
+permissions granted when sharing, and the owner can revoke sharing at any time.
 
 ## Usage with Claude Desktop
 
@@ -292,10 +321,12 @@ In claude.ai: **Settings → Connectors → Add custom connector**, with URL
 and once you allow it, the tools show up in claude.ai and the mobile apps.
 
 **PetKit allows one session per account.** The server's login signs the PetKit app
-out (and vice versa); it re-logs in on its own when that happens, but expect the app
-to ask you to log in again whenever the server restarts or its session lapses. Running
-the stdio server, Node-RED's PetKit nodes, or a second HTTP instance on the same
-account makes them take turns signing each other out.
+out (and vice versa). The session cache (see Configuration) means the server
+re-logs in only when its cached session expires or the app signs in first, but
+it cannot remove the conflict entirely - the lasting fix is to give the server
+its own second account and share the devices with it (see Configuration).
+Running the stdio server, Node-RED's PetKit nodes, or a second HTTP instance on
+the same account makes them take turns signing each other out.
 
 ## References
 

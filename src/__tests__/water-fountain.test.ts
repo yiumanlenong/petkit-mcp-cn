@@ -112,7 +112,8 @@ const THURSDAY_NOON_UTC = new Date('2026-10-01T12:00:00Z');
 function makeApi(): PetkitCloudAPI {
   return new PetkitCloudAPI(
     { email: 'test@example.com', password: 'secret', region: 'China', timezone: 'Asia/Shanghai' },
-    { retryDelays: [0, 0, 0], now: () => THURSDAY_NOON_UTC }
+    // Tests use mocked HTTP and must never touch the real session cache.
+    { retryDelays: [0, 0, 0], now: () => THURSDAY_NOON_UTC, sessionFile: '' }
   );
 }
 

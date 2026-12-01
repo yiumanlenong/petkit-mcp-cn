@@ -1,5 +1,8 @@
 import axios, { AxiosInstance } from 'axios';
 import { createHash } from 'crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   FeedPlanDay,
   Feeder,
@@ -120,6 +123,17 @@ export interface PetkitAPIOptions {
   retryDelays?: number[];
   // Clock used to work out today's weekday; injectable for tests.
   now?: () => Date;
+  // Where the login session is cached between runs. Defaults to
+  // ~/.petkit-mcp-cn/session.json, or $PETKIT_SESSION_FILE when set; pass ''
+  // to disable caching. A saved session is reused while valid instead of
+  // logging in again - a fresh login kicks the phone app offline (one session
+  // per account), a reused session does not.
+  sessionFile?: string;
+}
+
+// Default session cache: next to the credentials file the server already uses.
+function defaultSessionFile(): string {
+  return path.join(os.homedir(), '.petkit-mcp-cn', 'session.json');
 }
 
 function toPythonDictLiteral(obj: Record<string, string>): string {
@@ -153,6 +167,7 @@ export class PetkitCloudAPI implements PetkitBackend {
   private token: string | null = null;
   private tokenExpiresAt = 0;
   private baseUrl: string | null = null;
+  private sessionFile: string | null;
   private groupIds: number[] = [];
   // Device type per id, learned while listing, so the control endpoints can be
   // addressed as <type>/<endpoint> instead of assuming every feeder is a d4.
@@ -163,6 +178,8 @@ export class PetkitCloudAPI implements PetkitBackend {
     this.http = axios.create();
     this.retryDelays = options.retryDelays ?? DEFAULT_RETRY_DELAYS_MS;
     this.now = options.now ?? (() => new Date());
+    const configured = options.sessionFile ?? process.env.PETKIT_SESSION_FILE;
+    this.sessionFile = configured === undefined ? defaultSessionFile() : (configured || null);
   }
 
   private async post(url: string, data: Record<string, string>, headers: Record<string, string>): Promise<any> {
@@ -192,6 +209,7 @@ export class PetkitCloudAPI implements PetkitBackend {
         if (err instanceof PetkitApiError && err.code === SESSION_EXPIRED_CODE && !reauthenticated) {
           reauthenticated = true;
           this.token = null;
+          this.clearSavedSession();
           await this.authenticate();
           continue;
         }
@@ -242,6 +260,49 @@ export class PetkitCloudAPI implements PetkitBackend {
     return match.id.toLowerCase();
   }
 
+  // --- Session cache -------------------------------------------------------
+  // The login session (valid ~36h, confirmed live 2026-12-01) is cached on disk
+  // so a new process reuses it instead of logging in again. The cache file
+  // holds the same bearer token the app uses - keep it owner-only like the
+  // credentials file.
+
+  private loadSavedSession(): { id: string; expiresAt: number } | null {
+    if (!this.sessionFile) return null;
+    try {
+      const raw = JSON.parse(fs.readFileSync(this.sessionFile, 'utf8'));
+      if (typeof raw?.id === 'string' && typeof raw?.expiresAt === 'number'
+        && Date.now() < raw.expiresAt) {
+        return raw;
+      }
+    } catch {
+      // Missing, corrupt or unreadable file - fall through to a fresh login.
+    }
+    return null;
+  }
+
+  private saveSession(): void {
+    if (!this.sessionFile || !this.token) return;
+    try {
+      fs.mkdirSync(path.dirname(this.sessionFile), { recursive: true });
+      fs.writeFileSync(
+        this.sessionFile,
+        JSON.stringify({ id: this.token, expiresAt: this.tokenExpiresAt }),
+        { mode: 0o600 },
+      );
+    } catch (err) {
+      console.error(`[petkit] could not save session to ${this.sessionFile}: ${(err as Error).message}`);
+    }
+  }
+
+  private clearSavedSession(): void {
+    if (!this.sessionFile) return;
+    try {
+      fs.unlinkSync(this.sessionFile);
+    } catch {
+      // Already gone - nothing to do.
+    }
+  }
+
   private async loadGroupIds(): Promise<void> {
     const response = await this.post(`${this.baseUrl}group/family/list`, {}, this.sessionHeaders());
     this.groupIds = (response.result ?? []).map((group: any) => group.groupId);
@@ -250,6 +311,30 @@ export class PetkitCloudAPI implements PetkitBackend {
   async authenticate(): Promise<void> {
     if (this.token && Date.now() < this.tokenExpiresAt) {
       return;
+    }
+
+    // Reuse a saved session when one is still valid: a fresh password login
+    // kicks the phone app offline (one session per account), a reused session
+    // does not. resolveRegion() is a no-auth call, so it never disturbs the app.
+    const saved = this.loadSavedSession();
+    if (saved) {
+      this.token = saved.id;
+      this.tokenExpiresAt = saved.expiresAt;
+      try {
+        await this.resolveRegion();
+        await this.loadGroupIds();
+        console.error(`[petkit] reused saved session, valid until ${new Date(this.tokenExpiresAt).toISOString()}`);
+        return;
+      } catch (err) {
+        if (err instanceof PetkitApiError && err.code === SESSION_EXPIRED_CODE) {
+          // The saved session was invalidated server-side (e.g. the phone app
+          // logged in since) - drop it and fall through to a password login.
+          this.token = null;
+          this.clearSavedSession();
+        } else {
+          throw err;
+        }
+      }
     }
 
     const regionId = await this.resolveRegion();
@@ -270,6 +355,8 @@ export class PetkitCloudAPI implements PetkitBackend {
 
     this.token = response.result.session.id;
     this.tokenExpiresAt = Date.now() + response.result.session.expiresIn * 1000;
+    this.saveSession();
+    console.error(`[petkit] logged in with password; session cached until ${new Date(this.tokenExpiresAt).toISOString()}`);
     await this.loadGroupIds();
   }
 

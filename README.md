@@ -115,13 +115,25 @@
 ```bash
 export PETKIT_EMAIL="your@email.com"
 export PETKIT_PASSWORD="yourpassword"
-export PETKIT_REGION="中国"   # 必须与小佩宠物App 中显示的地区名称完全一致
+export PETKIT_REGION="China"   # 地区名必须与 regionservers 接口返回的一致；
+                               # 服务器发 en-US 请求头，返回的是英文名，所以这里是 "China" 而不是 "中国"
 export PETKIT_TIMEZONE="Asia/Shanghai"   # 可选，默认使用主机时区
+export PETKIT_SESSION_FILE="$HOME/.petkit-mcp-cn/session.json"   # 可选，登录 session 缓存位置
 ```
+
+**注意：**中国区账号用**手机号**登录，而不是邮箱 —— `PETKIT_EMAIL` 填注册小佩宠物时用的手机号；用邮箱登录会报 125「手机号未注册」。
 
 **注意：**小佩宠物账号密码长度限制为 6-14 位。更长的密码会以通用的「用户名或密码错误」提示登录失败，与真正的密码错误无法区分 —— 如果登录意外失败，先检查这一点。
 
-**注意：**首次调用小佩宠物工具会登录云端，手机 App 会被踢下线 —— 小佩宠物账号只允许一个会话。需要在手机上继续用 App 时重新登录即可。
+**Session 缓存：**登录后返回的 session 有效期约 36 小时，服务器会把它存到 `~/.petkit-mcp-cn/session.json`（仅所有者可读，`PETKIT_SESSION_FILE` 可改位置，设为空字符串则禁用）。下次启动直接复用 session，不再重新登录 —— 小佩宠物账号只允许一个会话，重新登录会把手机 App 踢下线，复用 session 则不会。session 过期、或手机 App 先登录导致它失效时，下次调用会自动重新登录一次（顶掉 App 一次），然后重新缓存。
+
+**推荐：用小号接入。** Session 缓存只能减少顶号次数，根治不了：小佩一个账号只允许一个会话，主号同时给手机 App 和 MCP 用，两边登录就会互相顶下线（实测：主号在 App 上登录一次，缓存的 session 立即失效）。彻底的办法是另注册一个小号专门给 MCP 用：
+
+1. 用另一个手机号注册一个小佩账号（中国区账号是手机号注册、手机号登录）。
+2. 主号在 App 里把设备共享给小号：打开小佩宠物 → 右上角 + → 选择要共享的设备 → 设置 → 共享。
+3. MCP 用小号的手机号和密码登录（`PETKIT_EMAIL` 填小号手机号）。
+
+小号和主号是两个独立的账号和会话，互不干扰，App 再也不会被顶下线。共享的设备会出现在小号的家庭分组里，服务器读取时会自动去重。注意：小号能看到什么、能不能远程出粮或改投喂计划，取决于共享时给的权限，主号可以随时收回共享。
 
 ## 在 Claude Desktop 中使用
 

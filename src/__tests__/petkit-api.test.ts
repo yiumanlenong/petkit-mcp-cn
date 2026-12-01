@@ -1,6 +1,9 @@
 import { jest } from '@jest/globals';
 import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { PetkitCloudAPI, localDayCompact, localWeekdayRepeats, timezoneOffsetHours } from '../lib/petkit-api';
 
 const REGION_SERVER_URL = 'https://passport.petkt.com/6/account/regionservers';
@@ -90,14 +93,22 @@ function credentials() {
 describe('PetkitCloudAPI', () => {
   let mock: MockAdapter;
   let api: PetkitCloudAPI;
+  // Per-test session cache so tests never touch the real ~/.petkit-mcp-cn/.
+  let sessionDir: string;
+  let sessionFile: string;
 
   beforeEach(() => {
     mock = new MockAdapter(axios);
+    sessionDir = fs.mkdtempSync(path.join(os.tmpdir(), 'petkit-test-'));
+    sessionFile = path.join(sessionDir, 'session.json');
+    process.env.PETKIT_SESSION_FILE = sessionFile;
     api = new PetkitCloudAPI(credentials(), { retryDelays: [0, 0, 0], now: () => MONDAY_NOON_UTC });
   });
 
   afterEach(() => {
     mock.restore();
+    delete process.env.PETKIT_SESSION_FILE;
+    fs.rmSync(sessionDir, { recursive: true, force: true });
   });
 
   function mockAuthFlow() {
@@ -196,6 +207,67 @@ describe('PetkitCloudAPI', () => {
       );
 
       await expect(badApi.authenticate()).rejects.toThrow(/Narnia/);
+    });
+  });
+
+  // --- session caching ---
+
+  describe('session caching', () => {
+    function writeSession(id: string, expiresAt: number): void {
+      fs.writeFileSync(sessionFile, JSON.stringify({ id, expiresAt }));
+    }
+
+    function loginCalls(): any[] {
+      return mock.history.post.filter(req => req.url === `${US_BASE_URL}user/login`);
+    }
+
+    it('reuses a saved session instead of logging in again', async () => {
+      writeSession('saved-token', Date.now() + 3600_000);
+      mock.onPost(REGION_SERVER_URL).reply(200, MOCK_REGION_LIST);
+      mock.onPost(`${US_BASE_URL}group/family/list`).reply(200, MOCK_GROUP_LIST);
+      mock.onPost(`${US_BASE_URL}user/login`).reply(500);
+
+      await api.authenticate();
+
+      expect(loginCalls()).toHaveLength(0);
+      const groupCall = mock.history.post.find(req => req.url === `${US_BASE_URL}group/family/list`);
+      expect(groupCall?.headers?.['X-Session']).toBe('saved-token');
+    });
+
+    it('saves the session to disk after a password login', async () => {
+      mockAuthFlow();
+
+      await api.authenticate();
+
+      expect(JSON.parse(fs.readFileSync(sessionFile, 'utf8'))).toEqual({
+        id: 'mock-session-token',
+        expiresAt: expect.any(Number),
+      });
+    });
+
+    it('falls back to a password login when the saved session expired', async () => {
+      writeSession('stale-token', Date.now() - 1000);
+      mockAuthFlow();
+
+      await api.authenticate();
+
+      expect(loginCalls()).toHaveLength(1);
+      expect(JSON.parse(fs.readFileSync(sessionFile, 'utf8')).id).toBe('mock-session-token');
+    });
+
+    it('falls back to a password login when the server rejects the saved session', async () => {
+      writeSession('dead-token', Date.now() + 3600_000);
+      mock.onPost(REGION_SERVER_URL).reply(200, MOCK_REGION_LIST);
+      mock.onPost(`${US_BASE_URL}group/family/list`).replyOnce(200, {
+        error: { code: 5, msg: 'Session expired' },
+      });
+      mock.onPost(`${US_BASE_URL}group/family/list`).reply(200, MOCK_GROUP_LIST);
+      mock.onPost(`${US_BASE_URL}user/login`).reply(200, MOCK_LOGIN_RESPONSE);
+
+      await api.authenticate();
+
+      expect(loginCalls()).toHaveLength(1);
+      expect(JSON.parse(fs.readFileSync(sessionFile, 'utf8')).id).toBe('mock-session-token');
     });
   });
 
