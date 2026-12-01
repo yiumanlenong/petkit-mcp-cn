@@ -22,6 +22,19 @@ MCP (Model Context Protocol) server for the [PetKit](https://www.petkit.com) clo
 | `list_litter_boxes` | List litter boxes with warnings, sand level and waste bag usage (read-only) |
 | `list_water_fountains` | List BLE water fountains with power/battery/filter/warning state and today's pump run time (read-only) |
 
+### Model mapping
+
+How the `type` values map to the retail models:
+
+| type | Product | Hoppers | Camera |
+|---|---|---|---|
+| `D4` | Feeder SOLO (base Fresh Element Solo) | single | no |
+| `D4H` | Feeder SOLO camera (cloud device name `Feeder SOLO camera`) | single | yes |
+| `D4S` | Twin-hopper feeder (base model) | dual | no |
+| `D4SH` | Twin-hopper feeder 2 camera | dual | yes |
+
+`H` marks the camera variant and `S` the dual-hopper (Twin) family. `D4H` and `D4SH` were verified on real devices; `D4` and `D4S` are inferred from the naming convention and the cloud API grouping, so check PetKit's official product names. The two families use different dispense units, see below.
+
 ### Feed amounts
 
 `feed_now` takes **portions** - one portion is what the app calls 一份. The raw amount the
