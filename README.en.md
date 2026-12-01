@@ -146,6 +146,10 @@ export PETKIT_TIMEZONE="Asia/Shanghai"   # optional, defaults to the host's own 
 fails login with a generic "incorrect username or password" error indistinguishable
 from an actually-wrong one - if login fails unexpectedly, check that first.
 
+**Note:** The first tool call signs in to the PetKit cloud and will sign out the mobile
+app - a PetKit account allows only one session at a time. Sign back in on your phone
+whenever you need the app again.
+
 ## Usage with Claude Desktop
 
 Add to your `claude_desktop_config.json`:
