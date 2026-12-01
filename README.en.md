@@ -22,18 +22,40 @@ MCP (Model Context Protocol) server for the [PetKit](https://www.petkit.com) clo
 | `list_litter_boxes` | List litter boxes with warnings, sand level and waste bag usage (read-only) |
 | `list_water_fountains` | List BLE water fountains with power/battery/filter/warning state and today's pump run time (read-only) |
 
-### Model mapping
+### Device model mapping
 
-How the `type` values map to the retail models:
+How the `type` values map to retail models. Codes follow the reference client's [Supported Devices wiki](https://github.com/Jezza34000/homeassistant_petkit/wiki/Supported-Devices); devices verified on real hardware are called out.
+
+**Feeders (D4 family)**
 
 | type | Product | Hoppers | Camera |
 |---|---|---|---|
-| `D4` | Feeder SOLO (base Fresh Element Solo) | single | no |
-| `D4H` | Feeder SOLO camera (cloud device name `Feeder SOLO camera`) | single | yes |
-| `D4S` | Twin-hopper feeder (base model) | dual | no |
-| `D4SH` | Twin-hopper feeder 2 camera | dual | yes |
+| `D4` | Fresh Element Solo (base model) | single | no |
+| `D4H` | YumShare Solo (cloud device name `Feeder SOLO camera`) | single | yes |
+| `D4S` | Fresh Element Gemini (base dual-hopper) | dual | no |
+| `D4SH` | YumShare Dual-hopper 2 camera | dual | yes |
 
-`H` marks the camera variant and `S` the dual-hopper (Twin) family. `D4H` and `D4SH` were verified on real devices; `D4` and `D4S` are inferred from the naming convention and the cloud API grouping, so check PetKit's official product names. The two families use different dispense units, see below.
+`H` marks the camera variant and `S` the dual-hopper (Gemini) family. `D4H` and `D4SH` were verified on real devices; `D4` and `D4S` are inferred from the naming convention, cloud API grouping and the reference client's product list, so check PetKit's official names. The two families use different dispense units, see below.
+
+**Water fountains (BLE)**
+
+| type | Product | Notes |
+|---|---|---|
+| `CTW3` | Eversweet Max | Verified on real hardware (cloud name `Fountain MAX`); Max 2 / Max 2 UVC share this code family |
+| `W5` | Eversweet family: Solo 2, 3 Pro, 3 Pro UVC, 5 Mini | One code covers several products, not verified here |
+| `W4` | No reliable product name found | Not listed by the reference client or the wiki; only known to report a string firmware field |
+| `CTW2` | No reliable product name found | Not listed by the reference client or the wiki |
+| `W7H` | Eversweet ULTRA AI (Wi-Fi) | Not implemented here; cloud control goes through `w7h/controlDevice` |
+
+**Litter boxes**
+
+| type | Product | Notes |
+|---|---|---|
+| `T3` | PuraX | Reference client wiki |
+| `T4` | PuraMax / PuraMax 2 | Reference client wiki |
+| `T5` | Purobot Max Pro / Max Pro 2 | Reference client wiki |
+| `T6` | Purobot Ultra | Verified on real hardware (cloud name `Smart litter box ULTRA`) |
+| `T7` | Purobot Crystal Duo | Reference client wiki |
 
 ### Feed amounts
 

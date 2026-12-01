@@ -22,18 +22,40 @@
 | `list_litter_boxes` | 列出猫厕所及告警、猫砂余量、垃圾袋使用情况（只读） |
 | `list_water_fountains` | 列出 BLE 饮水机的电源/电池/滤芯/告警状态及今日水泵运行时长（只读） |
 
-### 机型对照
+### 设备型号对照
 
-代码里的 `type` 与市售机型对应关系如下：
+代码里的 `type` 与市售机型对应关系如下。型号代号参考 [homeassistant_petkit 的 Supported Devices wiki](https://github.com/Jezza34000/homeassistant_petkit/wiki/Supported-Devices)，实机验证过的已单独标注。
+
+**喂食器（D4 系列）**
 
 | type | 对应机型 | 仓数 | 摄像头 |
 |---|---|---|---|
-| `D4` | 喂食器 SOLO（Fresh Element Solo 基础版） | 单仓 | 无 |
-| `D4H` | 喂食器 SOLO 可视版（云端设备名 `Feeder SOLO camera`） | 单仓 | 有 |
-| `D4S` | 双子星喂食器（双仓基础版） | 双仓 | 无 |
-| `D4SH` | 双子星喂食器 2 可视版 | 双仓 | 有 |
+| `D4` | Fresh Element Solo，喂食器 SOLO 基础版 | 单仓 | 无 |
+| `D4H` | YumShare Solo，喂食器 SOLO 可视版（云端设备名 `Feeder SOLO camera`） | 单仓 | 有 |
+| `D4S` | Fresh Element Gemini，双子星喂食器（双仓基础版） | 双仓 | 无 |
+| `D4SH` | YumShare Dual-hopper，双子星喂食器 2 可视版 | 双仓 | 有 |
 
-`H` 表示可视/摄像头版，`S` 表示双子星双仓版。`D4H` 和 `D4SH` 有实机验证记录；`D4` 和 `D4S` 按同一命名规律与云端 API 分组推导，中文商品名请以小佩宠物官方叫法为准。单仓与双仓的出粮单位不同，见下文。
+`H` 表示可视/摄像头版，`S` 表示双子星双仓版。`D4H` 和 `D4SH` 有实机验证记录；`D4` 和 `D4S` 由命名规律、云端 API 分组和上述参考客户端产品列表推导，中文商品名请以小佩宠物官方叫法为准。单仓与双仓的出粮单位不同，见下文。
+
+**饮水机（BLE）**
+
+| type | 对应机型 | 说明 |
+|---|---|---|
+| `CTW3` | Eversweet Max，饮水机 MAX | 实机验证，云端设备名 `Fountain MAX`；Max 2 / Max 2 UVC 同属该代号家族 |
+| `W5` | Eversweet 系列：Solo 2、3 Pro、3 Pro UVC、5 Mini | 一个代号对应多款产品，未实机验证 |
+| `W4` | 未查到可靠产品名 | 参考客户端与 wiki 均未列出，仅知固件字段为字符串 |
+| `CTW2` | 未查到可靠产品名 | 参考客户端与 wiki 均未列出 |
+| `W7H` | Eversweet ULTRA AI（Wi-Fi 款） | 本项目未实现，云端控制走 `w7h/controlDevice` |
+
+**猫厕所**
+
+| type | 对应机型 | 说明 |
+|---|---|---|
+| `T3` | PuraX | 参考客户端 wiki |
+| `T4` | PuraMax / PuraMax 2 | 参考客户端 wiki |
+| `T5` | Purobot Max Pro / Max Pro 2 | 参考客户端 wiki |
+| `T6` | Purobot Ultra，全自动猫厕所 ULTRA | 实机验证，云端设备名 `Smart litter box ULTRA` |
+| `T7` | Purobot Crystal Duo | 参考客户端 wiki |
 
 ### 出粮份数
 
