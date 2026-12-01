@@ -6,7 +6,7 @@ import { createHttpApp } from './http.js';
 import { PetkitCloudAPI } from './lib/petkit-api.js';
 import { createServer } from './server.js';
 
-const VERSION = '0.3.1';
+const VERSION = '0.1.0';
 
 const email = process.env.PETKIT_EMAIL ?? '';
 const password = process.env.PETKIT_PASSWORD ?? '';
@@ -33,7 +33,7 @@ async function main() {
       stateFile: config.stateFile,
     });
     app.listen(config.port, config.host, () => {
-      console.error(`mcp-server-petkit ${VERSION} listening on http://${config.host}:${config.port}/mcp (public: ${new URL('/mcp', config.publicUrl)})`);
+      console.error(`petkit-mcp-cn ${VERSION} listening on http://${config.host}:${config.port}/mcp (public: ${new URL('/mcp', config.publicUrl)})`);
     });
     return;
   }

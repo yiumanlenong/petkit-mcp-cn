@@ -1,18 +1,18 @@
 {
-  "name": "mcp-server-petkit",
-  "mcpName": "io.github.dirkjanfaber/mcp-server-petkit",
-  "version": "0.3.1",
-  "description": "MCP server for the PetKit cloud API (Fresh Element Solo feeder)",
-  "keywords": ["mcp", "petkit", "feeder", "pet"],
-  "author": "Dirk-Jan Faber",
+  "name": "petkit-mcp-cn",
+  "mcpName": "io.github.yiumanlenong/petkit-mcp-cn",
+  "version": "0.1.0",
+  "description": "MCP server for PetKit cloud API: D4 feeders, BLE water fountains and litter boxes (mainland-China models supported)",
+  "keywords": ["mcp", "petkit", "feeder", "pet", "cn", "water-fountain", "litter-box"],
+  "author": "yiumanlenong",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dirkjanfaber/mcp-server-petkit.git"
+    "url": "git+https://github.com/yiumanlenong/petkit-mcp-cn.git"
   },
-  "homepage": "https://github.com/dirkjanfaber/mcp-server-petkit#readme",
+  "homepage": "https://github.com/yiumanlenong/petkit-mcp-cn#readme",
   "bugs": {
-    "url": "https://github.com/dirkjanfaber/mcp-server-petkit/issues"
+    "url": "https://github.com/yiumanlenong/petkit-mcp-cn/issues"
   },
   "type": "module",
   "engines": {
@@ -22,13 +22,13 @@
     "dist"
   ],
   "bin": {
-    "mcp-server-petkit": "dist/index.js"
+    "petkit-mcp-cn": "dist/index.js"
   },
   "scripts": {
     "build": "tsc",
-    "test": "NODE_OPTIONS=--experimental-vm-modules jest",
-    "test:watch": "NODE_OPTIONS=--experimental-vm-modules jest --watch",
-    "test:coverage": "NODE_OPTIONS=--experimental-vm-modules jest --coverage",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
+    "test:watch": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --watch",
+    "test:coverage": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {

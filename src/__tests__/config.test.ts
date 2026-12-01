@@ -13,7 +13,7 @@ describe('loadHttpConfig()', () => {
       ownerPassword: 'a long enough passphrase',
       host: '127.0.0.1',
       port: 3000,
-      stateFile: join('/home/pi', '.mcp-server-petkit', 'oauth-state.json'),
+      stateFile: join('/home/pi', '.petkit-mcp-cn', 'oauth-state.json'),
     });
   });
 

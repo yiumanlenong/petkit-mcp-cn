@@ -39,8 +39,8 @@ jobs:
       - name: Publish to npm
         run: |
           version=$(jq -r .version package.json)
-          if npm view "mcp-server-petkit@$version" version >/dev/null 2>&1; then
-            echo "mcp-server-petkit@$version is already on npm, skipping"
+          if npm view "petkit-mcp-cn@$version" version >/dev/null 2>&1; then
+            echo "petkit-mcp-cn@$version is already on npm, skipping"
           else
             npm publish --provenance --access public
           fi
@@ -53,11 +53,11 @@ jobs:
         run: |
           version=$(jq -r .version package.json)
           for i in $(seq 1 40); do
-            npm view "mcp-server-petkit@$version" version >/dev/null 2>&1 && exit 0
+            npm view "petkit-mcp-cn@$version" version >/dev/null 2>&1 && exit 0
             echo "not visible on npm yet, retrying in 30s ($i/40)"
             sleep 30
           done
-          echo "::error::mcp-server-petkit@$version still not visible on npm after 20 minutes"
+          echo "::error::petkit-mcp-cn@$version still not visible on npm after 20 minutes"
           exit 1
 
       - name: Install mcp-publisher

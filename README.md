@@ -1,6 +1,8 @@
-# mcp-server-petkit
+# petkit-mcp-cn
 
-[![CI](https://github.com/dirkjanfaber/mcp-server-petkit/actions/workflows/ci.yml/badge.svg)](https://github.com/dirkjanfaber/mcp-server-petkit/actions/workflows/ci.yml)
+> **Fork notice:** Independently maintained fork of [`dirkjanfaber/mcp-server-petkit`](https://github.com/dirkjanfaber/mcp-server-petkit), published as `petkit-mcp-cn`. It adds mainland-China device support (D4sh/D4H dual-hopper feeders), BLE water fountains (CTW2/CTW3 etc.) and litter boxes. The upstream [PR #1](https://github.com/dirkjanfaber/mcp-server-petkit/pull/1) has been open since 2026-10-23, so this fork makes the fixes usable without waiting for it.
+
+[![CI](https://github.com/yiumanlenong/petkit-mcp-cn/actions/workflows/ci.yml/badge.svg)](https://github.com/yiumanlenong/petkit-mcp-cn/actions/workflows/ci.yml)
 
 MCP (Model Context Protocol) server for the [PetKit](https://www.petkit.com) cloud API. Exposes status and control for the **D4-family feeders** (`D4`, `D4H`, `D4S`, `D4SH` - Fresh Element Solo and its siblings) and read-only status for the **BLE water fountains** (`W4`, `W5`, `CTW2`, `CTW3`) as MCP tools.
 
@@ -99,8 +101,8 @@ Set the following environment variables before starting the server:
 ```bash
 export PETKIT_EMAIL="your@email.com"
 export PETKIT_PASSWORD="yourpassword"
-export PETKIT_REGION="Netherlands"   # must match the exact region name shown in the PetKit app
-export PETKIT_TIMEZONE="Europe/Amsterdam"   # optional, defaults to the host's own timezone
+export PETKIT_REGION="中国"   # must match the exact region name shown in the PetKit app
+export PETKIT_TIMEZONE="Asia/Shanghai"   # optional, defaults to the host's own timezone
 ```
 
 **Note:** PetKit account passwords are capped at 6-14 characters. A longer password
@@ -116,11 +118,11 @@ Add to your `claude_desktop_config.json`:
   "mcpServers": {
     "petkit": {
       "command": "npx",
-      "args": ["mcp-server-petkit"],
+      "args": ["petkit-mcp-cn"],
       "env": {
         "PETKIT_EMAIL": "your@email.com",
         "PETKIT_PASSWORD": "yourpassword",
-        "PETKIT_REGION": "Netherlands"
+        "PETKIT_REGION": "中国"
       }
     }
   }
@@ -139,7 +141,7 @@ your **owner passphrase**. Anyone who knows it can authorize a client, and anyon
 a token can dispense food or change the feeding plan - pick a strong one.
 
 ```bash
-npx mcp-server-petkit --http   # or MCP_TRANSPORT=http
+npx petkit-mcp-cn --http   # or MCP_TRANSPORT=http
 ```
 
 | Variable | Default | |
@@ -148,13 +150,13 @@ npx mcp-server-petkit --http   # or MCP_TRANSPORT=http
 | `MCP_OWNER_PASSWORD` | (required) | Passphrase for authorizing Claude, at least 12 characters |
 | `MCP_HOST` | `127.0.0.1` | Interface to listen on; the Docker image sets `0.0.0.0` |
 | `MCP_PORT` | `3000` | |
-| `MCP_STATE_FILE` | `~/.mcp-server-petkit/oauth-state.json` | Registered clients and refresh-token hashes, so Claude stays connected across restarts |
+| `MCP_STATE_FILE` | `~/.petkit-mcp-cn/oauth-state.json` | Registered clients and refresh-token hashes, so Claude stays connected across restarts |
 
 plus the `PETKIT_*` variables from [Configuration](#configuration).
 
 ### Docker (e.g. on a Raspberry Pi)
 
-Each release publishes `ghcr.io/dirkjanfaber/mcp-server-petkit` for amd64, arm64 and
+Each release publishes `ghcr.io/yiumanlenong/petkit-mcp-cn` for amd64, arm64 and
 arm/v7 (32-bit Raspberry Pi OS), tagged with the version and `latest`. Put the PetKit and `MCP_*` settings in a `.env`
 next to the compose file (`chmod 600 .env`), and give the server a public URL with one
 of the two options below.
@@ -173,7 +175,7 @@ Put the tunnel's token in `.env` as `TUNNEL_TOKEN`:
 # docker-compose.yml
 services:
   petkit-mcp:
-    image: ghcr.io/dirkjanfaber/mcp-server-petkit:latest   # or pin a version, e.g. :0.3.0
+    image: ghcr.io/yiumanlenong/petkit-mcp-cn:latest   # or pin a version, e.g. :0.1.0
     restart: unless-stopped
     env_file: .env   # PETKIT_*, MCP_PUBLIC_URL, MCP_OWNER_PASSWORD
     volumes:
@@ -207,7 +209,7 @@ fine next to ZeroTier or other VPNs.
    # docker-compose.yml
    services:
      petkit-mcp:
-       image: ghcr.io/dirkjanfaber/mcp-server-petkit:latest
+       image: ghcr.io/yiumanlenong/petkit-mcp-cn:latest
        restart: unless-stopped
        env_file: .env   # PETKIT_*, MCP_PUBLIC_URL, MCP_OWNER_PASSWORD
        ports:
@@ -237,7 +239,7 @@ It should return JSON whose `issuer` matches `MCP_PUBLIC_URL`. A freshly enabled
 Funnel can take a minute to start answering.
 
 Update with `docker compose pull && docker compose up -d`. To build the image yourself
-instead, replace `image:` with `build: https://github.com/dirkjanfaber/mcp-server-petkit.git`.
+instead, replace `image:` with `build: https://github.com/yiumanlenong/petkit-mcp-cn.git`.
 
 The server trusts one proxy hop (`X-Forwarded-For` from the tunnel in front of it) for
 rate limiting. Don't also publish its port directly to the internet.

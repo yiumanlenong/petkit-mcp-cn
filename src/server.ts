@@ -274,7 +274,7 @@ export async function handleToolCall(name: string, args: unknown, api: PetkitBac
 }
 
 export function createServer(api: PetkitBackend, version: string): Server {
-  const server = new Server({ name: 'mcp-server-petkit', version }, { capabilities: { tools: {} } });
+  const server = new Server({ name: 'petkit-mcp-cn', version }, { capabilities: { tools: {} } });
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
   server.setRequestHandler(CallToolRequestSchema, async request =>

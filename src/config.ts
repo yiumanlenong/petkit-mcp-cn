@@ -44,6 +44,6 @@ export function loadHttpConfig(env: Record<string, string | undefined>, homeDir:
     // A container sets 0.0.0.0 so its published port works.
     host: env.MCP_HOST ?? '127.0.0.1',
     port,
-    stateFile: env.MCP_STATE_FILE ?? join(homeDir, '.mcp-server-petkit', 'oauth-state.json'),
+    stateFile: env.MCP_STATE_FILE ?? join(homeDir, '.petkit-mcp-cn', 'oauth-state.json'),
   };
 }
