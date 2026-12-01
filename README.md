@@ -6,9 +6,9 @@
 
 [![CI](https://github.com/yiumanlenong/petkit-mcp-cn/actions/workflows/ci.yml/badge.svg)](https://github.com/yiumanlenong/petkit-mcp-cn/actions/workflows/ci.yml)
 
-这是一个面向 [PetKit](https://www.petkit.com) 云端 API 的 MCP（Model Context Protocol）服务器。它以 MCP 工具的形式提供 **D4 系列喂食器**（`D4`、`D4H`、`D4S`、`D4SH` —— Fresh Element Solo 及其同系机型）的状态与控制，以及 **BLE 饮水机**（`W4`、`W5`、`CTW2`、`CTW3`）的只读状态。
+这是一个面向 [小佩宠物](https://www.petkit.com) 云端 API 的 MCP（Model Context Protocol）服务器。它以 MCP 工具的形式提供 **D4 系列喂食器**（`D4`、`D4H`、`D4S`、`D4SH` —— Fresh Element Solo 及其同系机型）的状态与控制，以及 **BLE 饮水机**（`W4`、`W5`、`CTW2`、`CTW3`）的只读状态。
 
-> **免责声明：** 本项目与 PetKit 没有任何关联、背书或隶属关系。它是一个由满意用户独立开发的社区集成。PetKit 和 Fresh Element Solo 是其各自所有者的商标。使用本包的风险自负。底层 API 是非官方的、由社区逆向而来 —— 它可能随时变化或失效。
+> **免责声明：** 本项目与小佩宠物没有任何关联、背书或隶属关系。它是一个由满意用户独立开发的社区集成。小佩宠物和 Fresh Element Solo 是其各自所有者的商标。使用本包的风险自负。底层 API 是非官方的、由社区逆向而来 —— 它可能随时变化或失效。
 
 ## 工具
 
@@ -39,7 +39,7 @@
 
 `list_feeders` 还会返回 `feedPlanToday`：来自喂食器周计划（`d4/device_detail` 的 `multiFeedItem`）的今日定时投喂，每一项都带有可读的 `time`、供 `skip_scheduled_feed` 使用的 `feedTime`（自零点起的秒数）、以 `feed_now` 单位为单位的份数 `amount`，以及餐次名称 `name`。
 
-`list_feeders` 的 `fedToday`/`fedTodayScheduled`/`fedTodayExtra`/`fedTodayPlanned`/`dispensesToday`/`feedTimesToday` 字段反映的是每一台*物理喂食器*的出粮量 —— PetKit 无法把一次出粮归因到某一只猫。如果你的猫互相抢食，这些数字并不能告诉你某只猫到底吃了多少。
+`list_feeders` 的 `fedToday`/`fedTodayScheduled`/`fedTodayExtra`/`fedTodayPlanned`/`dispensesToday`/`feedTimesToday` 字段反映的是每一台*物理喂食器*的出粮量 ——小佩宠物无法把一次出粮归因到某一只猫。如果你的猫互相抢食，这些数字并不能告诉你某只猫到底吃了多少。
 
 ### 常用设置键
 
@@ -54,7 +54,7 @@
 
 ### 设备故障
 
-故障在喂食器上表现为 `error` 和 `faults` 码列表（正常时是 `null` / `[]`）。PetKit 只在出问题时下发这四个平铺的 `state` 字段：
+故障在喂食器上表现为 `error` 和 `faults` 码列表（正常时是 `null` / `[]`）。小佩宠物只在出问题时下发这四个平铺的 `state` 字段：
 
 | 字段 | 示例 |
 |---|---|
@@ -71,7 +71,7 @@
 
 `list_water_fountains` 从 `<type>/deviceData` 读取 **BLE** 饮水机（`W4`、`W5`、`CTW2`、`CTW3`）：电源/运行/暂停状态、电池、滤芯寿命及滤芯/低水位/故障/低电量告警、今日水泵运行时长（分钟）、勿扰模式和灯环设置。
 
-它是**刻意只读的**：PetKit 只接受通过 BLE 中转下发的饮水机指令（`ble/connect` + `ble/controlDevice`，携带十六进制帧），这需要一个位于饮水机信号范围内的 BLE 客户端 —— 服务端 MCP 客户端做不到这一点。W7H 是 Wi-Fi 机型，理论上可以从云端控制，但目前尚未实现。端点分析、真实载荷和注意事项（`-1` 哨兵值、滤芯百分比语义、共享设备出现在多个家庭组）见 [docs/water-fountain-api.md](docs/water-fountain-api.md)。
+它是**刻意只读的**：小佩宠物只接受通过 BLE 中转下发的饮水机指令（`ble/connect` + `ble/controlDevice`，携带十六进制帧），这需要一个位于饮水机信号范围内的 BLE 客户端 —— 服务端 MCP 客户端做不到这一点。W7H 是 Wi-Fi 机型，理论上可以从云端控制，但目前尚未实现。端点分析、真实载荷和注意事项（`-1` 哨兵值、滤芯百分比语义、共享设备出现在多个家庭组）见 [docs/water-fountain-api.md](docs/water-fountain-api.md)。
 
 ## 配置
 
@@ -80,11 +80,11 @@
 ```bash
 export PETKIT_EMAIL="your@email.com"
 export PETKIT_PASSWORD="yourpassword"
-export PETKIT_REGION="中国"   # 必须与 PetKit App 中显示的地区名称完全一致
+export PETKIT_REGION="中国"   # 必须与小佩宠物App 中显示的地区名称完全一致
 export PETKIT_TIMEZONE="Asia/Shanghai"   # 可选，默认使用主机时区
 ```
 
-**注意：** PetKit 账号密码长度限制为 6-14 位。更长的密码会以通用的「用户名或密码错误」提示登录失败，与真正的密码错误无法区分 —— 如果登录意外失败，先检查这一点。
+**注意：**小佩宠物账号密码长度限制为 6-14 位。更长的密码会以通用的「用户名或密码错误」提示登录失败，与真正的密码错误无法区分 —— 如果登录意外失败，先检查这一点。
 
 ## 在 Claude Desktop 中使用
 
@@ -128,7 +128,7 @@ npx petkit-mcp-cn --http   # 或设置 MCP_TRANSPORT=http
 
 ### Docker（例如在树莓派上）
 
-每次发布都会推送 `ghcr.io/yiumanlenong/petkit-mcp-cn` 的 amd64、arm64 和 arm/v7（32 位 Raspberry Pi OS）镜像，带版本号和 `latest` 标签。把 PetKit 和 `MCP_*` 设置放进 compose 文件同目录的 `.env` 文件（`chmod 600 .env`），然后用下面两种方案之一为服务器提供公开地址。
+每次发布都会推送 `ghcr.io/yiumanlenong/petkit-mcp-cn` 的 amd64、arm64 和 arm/v7（32 位 Raspberry Pi OS）镜像，带版本号和 `latest` 标签。把小佩宠物和 `MCP_*` 设置放进 compose 文件同目录的 `.env` 文件（`chmod 600 .env`），然后用下面两种方案之一为服务器提供公开地址。
 
 仅靠 ZeroTier 或普通 Tailscale 这类私有 overlay 网络是不够的：claude.ai 是从 Anthropic 的服务器连接的，而不是从你的设备。
 
@@ -206,7 +206,7 @@ curl https://<你的公开主机>/.well-known/oauth-authorization-server
 在 claude.ai 中：**Settings → Connectors → Add custom connector**，地址为
 `https://<你的公开主机>/mcp`。Claude 会自动注册、打开口令页面，允许之后工具就会出现在 claude.ai 和手机 App 中。
 
-**PetKit 一个账号只允许一个会话。** 服务器登录会把 PetKit App 踢下线（反之亦然）；被踢之后服务器会自己重新登录，但服务器重启或会话过期时，App 还是会要求你重新登录。在同一账号上同时运行 stdio 服务器、Node-RED 的 PetKit 节点或第二个 HTTP 实例，会让它们轮流把对方踢下线。
+**小佩宠物一个账号只允许一个会话。** 服务器登录会把小佩宠物App 踢下线（反之亦然）；被踢之后服务器会自己重新登录，但服务器重启或会话过期时，App 还是会要求你重新登录。在同一账号上同时运行 stdio 服务器、Node-RED 的小佩宠物节点或第二个 HTTP 实例，会让它们轮流把对方踢下线。
 
 ## 参考资料
 
