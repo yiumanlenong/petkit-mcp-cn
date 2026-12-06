@@ -127,6 +127,13 @@ export interface WaterFountain {
 // state machines whose integer values have no published meaning.
 export type LitterBoxType = 't3' | 't4' | 't5' | 't6' | 't7';
 
+export interface LitterWorkState {
+  workMode: number | null;
+  workReason: number | null;
+  workProcess: number | null;
+  stopTime: number | null;
+}
+
 export interface LitterBox {
   id: number;
   type: LitterBoxType;
@@ -150,6 +157,13 @@ export interface LitterBox {
     packageUsed: number | null;
     packageTotal: number | null;
     wifiRssi: number | null;
+    // Present only while the box is actively working; null when idle.
+    // Reverse-engineered live on a T6 2026-12-06: during a cleaning cycle it
+    // read {workMode: 0, workReason: 2, workProcess: 10, stopTime: 600} and
+    // stayed static; once the cycle finished the field disappeared entirely.
+    // workMode matches the litter command numbers (0 cleaning, 1 dumping,
+    // 2 odor removal, 4 leveling, ...).
+    workState: LitterWorkState | null;
     // Same fault envelope as the feeders, when the device reports one.
     error: FeederError | null;
   };

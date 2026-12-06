@@ -418,6 +418,7 @@ describe('getLitterBoxes()', () => {
         lowPower: false, petError: false, frequentRestroom: 0,
         sandPercent: 100, sandWeightGrams: 3217, purificationLeftDays: 0,
         packageUsed: 11, packageTotal: 22, wifiRssi: -31,
+        workState: null,
         error: null,
       },
     });

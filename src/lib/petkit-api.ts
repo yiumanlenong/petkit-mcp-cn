@@ -562,6 +562,12 @@ export class PetkitCloudAPI implements PetkitBackend {
             packageUsed: d.packageUsedCount ?? null,
             packageTotal: d.packageTotalCount ?? null,
             wifiRssi: s.wifi?.rsq ?? null,
+            workState: s.workState ? {
+              workMode: s.workState.workMode ?? null,
+              workReason: s.workState.workReason ?? null,
+              workProcess: s.workState.workProcess ?? null,
+              stopTime: s.workState.stopTime ?? null,
+            } : null,
             error: feederError(s),
           },
         });

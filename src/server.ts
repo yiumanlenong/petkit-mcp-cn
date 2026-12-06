@@ -215,6 +215,22 @@ function summarizeFountain(f: WaterFountain) {
   };
 }
 
+// workState is present only while the box is working; workMode matches the litter
+// command numbers (same numbering as LITTER_COMMANDS in petkit-api).
+const LITTER_WORK_MODES: Record<number, string> = {
+  0: 'cleaning',
+  1: 'dumping',
+  2: 'odor_removal',
+  3: 'resetting',
+  4: 'leveling',
+  5: 'calibrating',
+  6: 'reset_deodor',
+  7: 'light',
+  8: 'reset_n50_deodor',
+  9: 'maintenance',
+  10: 'reset_n60_deodor',
+};
+
 function summarizeLitter(b: LitterBox) {
   const faults = [
     b.state.error ? b.state.error.code : null,
@@ -227,12 +243,19 @@ function summarizeLitter(b: LitterBox) {
     b.state.frequentRestroom ? 'frequent_restroom' : null,
   ].filter((code): code is string => code !== null);
 
+  const work = b.state.workState;
+  const status = work
+    ? (work.workMode !== null ? (LITTER_WORK_MODES[work.workMode] ?? `working (mode ${work.workMode})`) : 'working')
+    : 'idle';
+
   return {
     id: b.id,
     type: b.type.toUpperCase(),
     name: b.name,
     serialNumber: b.serialNumber,
     firmware: b.firmware,
+    status,
+    workState: work,
     sandPercent: b.state.sandPercent,
     sandWeightGrams: b.state.sandWeightGrams,
     purificationLeftDays: b.state.purificationLeftDays,

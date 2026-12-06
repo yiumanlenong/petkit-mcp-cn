@@ -482,6 +482,54 @@ describe('PetkitCloudAPI', () => {
     });
   });
 
+  // --- litter box listing ---
+
+  describe('getLitterBoxes()', () => {
+    const T6_ROSTER = {
+      result: { devices: [{ id: 400, type: 'T6' }], hasRelay: false },
+    };
+    const T6_DETAIL = {
+      result: {
+        id: 400,
+        name: 'Litter ULTRA',
+        sn: '20241223T60061',
+        firmware: '966',
+        packageUsedCount: 9,
+        packageTotalCount: 22,
+        state: {
+          boxFull: false, sandLack: false, liquidLack: false, liquidEmpty: false,
+          lowPower: false, petError: false, frequentRestroom: 0,
+          sandPercent: 100, sandWeight: 6534, purificationLeftDays: 60,
+          wifi: { rsq: -27 },
+          workState: { workMode: 0, workReason: 2, workProcess: 10, stopTime: 600 },
+        },
+      },
+    };
+
+    it('maps workState when the box is working', async () => {
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, T6_ROSTER);
+      mock.onPost(`${US_BASE_URL}t6/device_detail`).reply(200, T6_DETAIL);
+
+      const boxes = await api.getLitterBoxes();
+
+      expect(boxes[0].state.workState).toEqual({ workMode: 0, workReason: 2, workProcess: 10, stopTime: 600 });
+    });
+
+    it('maps workState as null when the box is idle', async () => {
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, T6_ROSTER);
+      const { workState, ...stateWithoutWork } = T6_DETAIL.result.state;
+      mock.onPost(`${US_BASE_URL}t6/device_detail`).reply(200, {
+        result: { ...T6_DETAIL.result, state: stateWithoutWork },
+      });
+
+      const boxes = await api.getLitterBoxes();
+
+      expect(boxes[0].state.workState).toBeNull();
+    });
+  });
+
   // --- litter box control ---
 
   describe('litter box control', () => {

@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals';
 import { handleToolCall } from '../server';
-import { Feeder, PetkitBackend } from '../types/petkit';
+import { Feeder, LitterBox, PetkitBackend } from '../types/petkit';
 
 function makeFeeder(overrides: Partial<Feeder> = {}): Feeder {
   return {
@@ -210,6 +210,45 @@ describe('restore_scheduled_feed', () => {
       handleToolCall('restore_scheduled_feed', { deviceId: 100, feedTime: 24300.5 }, api)
     ).rejects.toThrow();
     expect(api.restoreScheduledFeed).not.toHaveBeenCalled();
+  });
+});
+
+describe('list_litter_boxes', () => {
+  function makeBox(overrides: Partial<LitterBox> = {}): LitterBox {
+    return {
+      id: 352202,
+      type: 't6',
+      name: '全自动猫厕所 ULTRA',
+      serialNumber: '20241223T60061',
+      firmware: '966',
+      state: {
+        boxFull: false, sandLack: false, liquidLack: false, liquidEmpty: false,
+        lowPower: false, petError: false, frequentRestroom: 0,
+        sandPercent: 100, sandWeightGrams: 6534, purificationLeftDays: 60,
+        packageUsed: 9, packageTotal: 22, wifiRssi: -27,
+        workState: null,
+        error: null,
+      },
+      ...overrides,
+    };
+  }
+
+  it("reports status 'idle' when workState is absent", async () => {
+    const api = makeApi({ getLitterBoxes: jest.fn().mockResolvedValue([makeBox()]) });
+    const result = await handleToolCall('list_litter_boxes', {}, api);
+    const parsed = JSON.parse(textOf(result));
+    expect(parsed[0].status).toBe('idle');
+    expect(parsed[0].workState).toBeNull();
+  });
+
+  it("reports status 'cleaning' when workState shows workMode 0", async () => {
+    const box = makeBox();
+    box.state.workState = { workMode: 0, workReason: 2, workProcess: 10, stopTime: 600 };
+    const api = makeApi({ getLitterBoxes: jest.fn().mockResolvedValue([box]) });
+    const result = await handleToolCall('list_litter_boxes', {}, api);
+    const parsed = JSON.parse(textOf(result));
+    expect(parsed[0].status).toBe('cleaning');
+    expect(parsed[0].workState).toEqual({ workMode: 0, workReason: 2, workProcess: 10, stopTime: 600 });
   });
 });
 
