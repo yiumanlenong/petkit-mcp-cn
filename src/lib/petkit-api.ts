@@ -769,6 +769,45 @@ export class PetkitCloudAPI implements PetkitBackend {
     });
   }
 
+  // The operation currently running on the box (workMode from device_detail),
+  // or an error when the box is idle. Pause/resume/cancel need it: the control
+  // command carries the operation being paused/resumed/cancelled.
+  private async currentLitterWorkMode(deviceId: number): Promise<number> {
+    await this.authenticate();
+    const type = await this.litterType(deviceId);
+    const detail = await this.post(`${this.baseUrl}${type}/device_detail`, {
+      id: String(deviceId),
+    }, this.sessionHeaders());
+    const workMode = detail.result?.state?.workState?.workMode;
+    if (workMode === undefined || workMode === null) {
+      throw new Error(`Litter box ${deviceId} is not currently running any operation`);
+    }
+    return workMode;
+  }
+
+  // Pause the operation currently running on the box.
+  async pauseLitterBox(deviceId: number): Promise<void> {
+    const workMode = await this.currentLitterWorkMode(deviceId);
+    return this.postLitterControl(deviceId, 'stop', workMode);
+  }
+
+  // Resume a paused operation.
+  async resumeLitterBox(deviceId: number): Promise<void> {
+    const workMode = await this.currentLitterWorkMode(deviceId);
+    return this.postLitterControl(deviceId, 'continue', workMode);
+  }
+
+  // Cancel the operation currently running on the box.
+  async cancelLitterBox(deviceId: number): Promise<void> {
+    const workMode = await this.currentLitterWorkMode(deviceId);
+    return this.postLitterControl(deviceId, 'end', workMode);
+  }
+
+  // Power the box on (true) or off (false).
+  async powerLitterBox(deviceId: number, on: boolean): Promise<void> {
+    return this.postLitterControl(deviceId, 'power', on ? 1 : 0);
+  }
+
   // Start a scooping/cleaning cycle. The box itself refuses to run while a cat is
   // inside (pet detection), but callers should still check the cats are clear first.
   async cleanLitterBox(deviceId: number): Promise<void> {

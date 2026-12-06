@@ -581,6 +581,84 @@ describe('PetkitCloudAPI', () => {
       expect(JSON.parse(body.get('kv')!)).toEqual({ volume: 4 });
     });
 
+    it('pauses the running operation with stop_action and its workMode', async () => {
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, T6_ROSTER);
+      mock.onPost(`${US_BASE_URL}t6/device_detail`).reply(200, {
+        result: { state: { workState: { workMode: 4, workReason: 2, workProcess: 10, stopTime: 600 } } },
+      });
+      mock.onPost(`${US_BASE_URL}t6/controlDevice`).reply(200, { result: {} });
+
+      await api.pauseLitterBox(400);
+
+      const call = mock.history.post.find(req => req.url === `${US_BASE_URL}t6/controlDevice`);
+      expect(call).toBeDefined();
+      const body = new URLSearchParams(call!.data as string);
+      expect(JSON.parse(body.get('kv')!)).toEqual({ stop_action: 4 });
+      expect(body.get('type')).toBe('stop');
+    });
+
+    it('resumes the running operation with continue_action and its workMode', async () => {
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, T6_ROSTER);
+      mock.onPost(`${US_BASE_URL}t6/device_detail`).reply(200, {
+        result: { state: { workState: { workMode: 4, workReason: 2, workProcess: 10, stopTime: 600 } } },
+      });
+      mock.onPost(`${US_BASE_URL}t6/controlDevice`).reply(200, { result: {} });
+
+      await api.resumeLitterBox(400);
+
+      const call = mock.history.post.find(req => req.url === `${US_BASE_URL}t6/controlDevice`);
+      expect(call).toBeDefined();
+      const body = new URLSearchParams(call!.data as string);
+      expect(JSON.parse(body.get('kv')!)).toEqual({ continue_action: 4 });
+      expect(body.get('type')).toBe('continue');
+    });
+
+    it('cancels the running operation with end_action and its workMode', async () => {
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, T6_ROSTER);
+      mock.onPost(`${US_BASE_URL}t6/device_detail`).reply(200, {
+        result: { state: { workState: { workMode: 4, workReason: 2, workProcess: 10, stopTime: 600 } } },
+      });
+      mock.onPost(`${US_BASE_URL}t6/controlDevice`).reply(200, { result: {} });
+
+      await api.cancelLitterBox(400);
+
+      const call = mock.history.post.find(req => req.url === `${US_BASE_URL}t6/controlDevice`);
+      expect(call).toBeDefined();
+      const body = new URLSearchParams(call!.data as string);
+      expect(JSON.parse(body.get('kv')!)).toEqual({ end_action: 4 });
+      expect(body.get('type')).toBe('end');
+    });
+
+    it('refuses to pause when the box is idle', async () => {
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, T6_ROSTER);
+      mock.onPost(`${US_BASE_URL}t6/device_detail`).reply(200, {
+        result: { state: {} },
+      });
+
+      await expect(api.pauseLitterBox(400)).rejects.toThrow(/not currently running/);
+      expect(mock.history.post.find(req => req.url === `${US_BASE_URL}t6/controlDevice`)).toBeUndefined();
+    });
+
+    it('powers the box off and on with power_action 0/1', async () => {
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, T6_ROSTER);
+      mock.onPost(`${US_BASE_URL}t6/controlDevice`).reply(200, { result: {} });
+
+      await api.powerLitterBox(400, false);
+      await api.powerLitterBox(400, true);
+
+      const calls = mock.history.post.filter(req => req.url === `${US_BASE_URL}t6/controlDevice`);
+      expect(calls).toHaveLength(2);
+      expect(JSON.parse(new URLSearchParams(calls[0].data as string).get('kv')!)).toEqual({ power_action: 0 });
+      expect(new URLSearchParams(calls[0].data as string).get('type')).toBe('power');
+      expect(JSON.parse(new URLSearchParams(calls[1].data as string).get('kv')!)).toEqual({ power_action: 1 });
+      expect(new URLSearchParams(calls[1].data as string).get('type')).toBe('power');
+    });
+
     it('throws a clear error when the device is not a litter box', async () => {
       mockAuthFlow();
       mockRoster(); // D4 feeder + W5 fountain only

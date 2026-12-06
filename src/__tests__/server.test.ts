@@ -41,6 +41,10 @@ function makeApi(overrides: Partial<PetkitBackend> = {}): PetkitBackend {
     levelLitterBox: jest.fn().mockResolvedValue(undefined),
     resetLitterPurification: jest.fn().mockResolvedValue(undefined),
     updateLitterSettings: jest.fn().mockResolvedValue(undefined),
+    pauseLitterBox: jest.fn().mockResolvedValue(undefined),
+    resumeLitterBox: jest.fn().mockResolvedValue(undefined),
+    cancelLitterBox: jest.fn().mockResolvedValue(undefined),
+    powerLitterBox: jest.fn().mockResolvedValue(undefined),
     ...overrides,
   } as unknown as PetkitBackend;
 }
@@ -293,6 +297,62 @@ describe('update_litter_box_settings', () => {
     const api = makeApi();
     await expect(handleToolCall('update_litter_box_settings', { deviceId: 400, value: 4 }, api)).rejects.toThrow();
     expect(api.updateLitterSettings).not.toHaveBeenCalled();
+  });
+});
+
+describe('pause_litter_box', () => {
+  it('calls pauseLitterBox with validated args', async () => {
+    const api = makeApi();
+    await handleToolCall('pause_litter_box', { deviceId: 400 }, api);
+    expect(api.pauseLitterBox).toHaveBeenCalledWith(400);
+  });
+
+  it('rejects a missing deviceId', async () => {
+    const api = makeApi();
+    await expect(handleToolCall('pause_litter_box', {}, api)).rejects.toThrow();
+    expect(api.pauseLitterBox).not.toHaveBeenCalled();
+  });
+});
+
+describe('resume_litter_box', () => {
+  it('calls resumeLitterBox with validated args', async () => {
+    const api = makeApi();
+    await handleToolCall('resume_litter_box', { deviceId: 400 }, api);
+    expect(api.resumeLitterBox).toHaveBeenCalledWith(400);
+  });
+
+  it('rejects a missing deviceId', async () => {
+    const api = makeApi();
+    await expect(handleToolCall('resume_litter_box', {}, api)).rejects.toThrow();
+    expect(api.resumeLitterBox).not.toHaveBeenCalled();
+  });
+});
+
+describe('cancel_litter_box', () => {
+  it('calls cancelLitterBox with validated args', async () => {
+    const api = makeApi();
+    await handleToolCall('cancel_litter_box', { deviceId: 400 }, api);
+    expect(api.cancelLitterBox).toHaveBeenCalledWith(400);
+  });
+
+  it('rejects a missing deviceId', async () => {
+    const api = makeApi();
+    await expect(handleToolCall('cancel_litter_box', {}, api)).rejects.toThrow();
+    expect(api.cancelLitterBox).not.toHaveBeenCalled();
+  });
+});
+
+describe('power_litter_box', () => {
+  it('calls powerLitterBox with validated args', async () => {
+    const api = makeApi();
+    await handleToolCall('power_litter_box', { deviceId: 400, on: false }, api);
+    expect(api.powerLitterBox).toHaveBeenCalledWith(400, false);
+  });
+
+  it('rejects a missing on flag', async () => {
+    const api = makeApi();
+    await expect(handleToolCall('power_litter_box', { deviceId: 400 }, api)).rejects.toThrow();
+    expect(api.powerLitterBox).not.toHaveBeenCalled();
   });
 });
 

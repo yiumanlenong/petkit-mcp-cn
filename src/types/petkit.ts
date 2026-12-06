@@ -188,4 +188,8 @@ export interface PetkitBackend {
   levelLitterBox(deviceId: number): Promise<void>;
   resetLitterPurification(deviceId: number): Promise<void>;
   updateLitterSettings(deviceId: number, key: string, value: number | string): Promise<void>;
+  pauseLitterBox(deviceId: number): Promise<void>;
+  resumeLitterBox(deviceId: number): Promise<void>;
+  cancelLitterBox(deviceId: number): Promise<void>;
+  powerLitterBox(deviceId: number, on: boolean): Promise<void>;
 }

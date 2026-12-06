@@ -53,6 +53,11 @@ const UpdateLitterSettingsArgs = z.object({
   value: z.union([z.number(), z.string()]),
 });
 
+const PowerLitterBoxArgs = z.object({
+  deviceId: DeviceIdSchema,
+  on: z.boolean(),
+});
+
 const LITTER_DEVICE_INPUT_SCHEMA = {
   type: 'object',
   properties: {
@@ -155,6 +160,37 @@ export const TOOLS = [
         value: { type: ['number', 'string'], description: 'New value for the setting' },
       },
       required: ['deviceId', 'key', 'value'],
+    },
+  },
+  {
+    name: 'pause_litter_box',
+    description:
+      'Pause the operation currently running on a litter box (T3/T4/T5/T6/T7) - e.g. pause a cleaning or leveling cycle mid-run. Resume with resume_litter_box, or cancel it with cancel_litter_box.',
+    inputSchema: LITTER_DEVICE_INPUT_SCHEMA,
+  },
+  {
+    name: 'resume_litter_box',
+    description:
+      'Resume a paused operation on a litter box (T3/T4/T5/T6/T7).',
+    inputSchema: LITTER_DEVICE_INPUT_SCHEMA,
+  },
+  {
+    name: 'cancel_litter_box',
+    description:
+      'Cancel the operation currently running on a litter box (T3/T4/T5/T6/T7) - stops it and returns the box to idle. This does not empty the litter.',
+    inputSchema: LITTER_DEVICE_INPUT_SCHEMA,
+  },
+  {
+    name: 'power_litter_box',
+    description:
+      'Power a litter box (T3/T4/T5/T6/T7) on or off. Turning it off stops any running operation; turning it back on returns it to idle.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        deviceId: { type: 'number', description: 'Numeric device ID (from list_litter_boxes)' },
+        on: { type: 'boolean', description: 'true to power on, false to power off' },
+      },
+      required: ['deviceId', 'on'],
     },
   },
   {
@@ -350,6 +386,30 @@ export async function handleToolCall(name: string, args: unknown, api: PetkitBac
       const { deviceId, key, value } = parseArgs(UpdateLitterSettingsArgs, args);
       await api.updateLitterSettings(deviceId, key, value);
       return { content: [{ type: 'text' as const, text: `Set ${key}=${value} on litter box ${deviceId}` }] };
+    }
+
+    case 'pause_litter_box': {
+      const { deviceId } = parseArgs(LitterDeviceArgs, args);
+      await api.pauseLitterBox(deviceId);
+      return { content: [{ type: 'text' as const, text: `Paused the current operation on litter box ${deviceId}` }] };
+    }
+
+    case 'resume_litter_box': {
+      const { deviceId } = parseArgs(LitterDeviceArgs, args);
+      await api.resumeLitterBox(deviceId);
+      return { content: [{ type: 'text' as const, text: `Resumed the current operation on litter box ${deviceId}` }] };
+    }
+
+    case 'cancel_litter_box': {
+      const { deviceId } = parseArgs(LitterDeviceArgs, args);
+      await api.cancelLitterBox(deviceId);
+      return { content: [{ type: 'text' as const, text: `Cancelled the current operation on litter box ${deviceId}` }] };
+    }
+
+    case 'power_litter_box': {
+      const { deviceId, on } = parseArgs(PowerLitterBoxArgs, args);
+      await api.powerLitterBox(deviceId, on);
+      return { content: [{ type: 'text' as const, text: `Powered ${on ? 'on' : 'off'} litter box ${deviceId}` }] };
     }
 
     case 'reset_litter_purification': {
