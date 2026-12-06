@@ -760,6 +760,11 @@ export class PetkitCloudAPI implements PetkitBackend {
     return this.postLitterControl(deviceId, 'start', LITTER_COMMANDS.CLEANING);
   }
 
+  // Level the litter surface (smooth it out after a cleaning cycle or refill).
+  async levelLitterBox(deviceId: number): Promise<void> {
+    return this.postLitterControl(deviceId, 'start', LITTER_COMMANDS.LEVELING);
+  }
+
   // Reset the N60 purification-module counter (T6/T7 only). Only call this after
   // physically replacing the module - otherwise the remaining-days reading lies.
   async resetLitterPurification(deviceId: number): Promise<void> {

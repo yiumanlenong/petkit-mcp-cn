@@ -132,6 +132,12 @@ export const TOOLS = [
     inputSchema: LITTER_DEVICE_INPUT_SCHEMA,
   },
   {
+    name: 'level_litter_box',
+    description:
+      'Level the litter surface on a litter box (T3/T4/T5/T6/T7) - smooths the sand out after a cleaning cycle or a refill. This physically moves the drum.',
+    inputSchema: LITTER_DEVICE_INPUT_SCHEMA,
+  },
+  {
     name: 'reset_litter_purification',
     description:
       'Reset the N60 purification-module counter on a T6/T7 litter box (purificationReset). Only call this after physically replacing the purification module - otherwise the remaining-days reading will lie. Refuses on other models.',
@@ -312,6 +318,12 @@ export async function handleToolCall(name: string, args: unknown, api: PetkitBac
       const { deviceId } = parseArgs(LitterDeviceArgs, args);
       await api.cleanLitterBox(deviceId);
       return { content: [{ type: 'text' as const, text: `Started a cleaning cycle on litter box ${deviceId}` }] };
+    }
+
+    case 'level_litter_box': {
+      const { deviceId } = parseArgs(LitterDeviceArgs, args);
+      await api.levelLitterBox(deviceId);
+      return { content: [{ type: 'text' as const, text: `Started leveling the litter on litter box ${deviceId}` }] };
     }
 
     case 'reset_litter_purification': {

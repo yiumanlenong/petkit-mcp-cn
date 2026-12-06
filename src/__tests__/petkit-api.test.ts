@@ -552,6 +552,21 @@ describe('PetkitCloudAPI', () => {
       expect(body.get('type')).toBe('start');
     });
 
+    it('levels the litter with start_action 4', async () => {
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, T6_ROSTER);
+      mock.onPost(`${US_BASE_URL}t6/controlDevice`).reply(200, { result: {} });
+
+      await api.levelLitterBox(400);
+
+      const call = mock.history.post.find(req => req.url === `${US_BASE_URL}t6/controlDevice`);
+      expect(call).toBeDefined();
+      const body = new URLSearchParams(call!.data as string);
+      expect(body.get('id')).toBe('400');
+      expect(JSON.parse(body.get('kv')!)).toEqual({ start_action: 4 });
+      expect(body.get('type')).toBe('start');
+    });
+
     it('throws a clear error when the device is not a litter box', async () => {
       mockAuthFlow();
       mockRoster(); // D4 feeder + W5 fountain only

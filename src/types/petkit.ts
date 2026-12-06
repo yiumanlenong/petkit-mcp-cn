@@ -185,5 +185,6 @@ export interface PetkitBackend {
   // Litter box control (cloud, T3-T7). Cleaning starts a scooping cycle; the
   // purification reset is T6/T7 only and must follow a physical module replacement.
   cleanLitterBox(deviceId: number): Promise<void>;
+  levelLitterBox(deviceId: number): Promise<void>;
   resetLitterPurification(deviceId: number): Promise<void>;
 }

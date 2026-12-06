@@ -38,6 +38,7 @@ function makeApi(overrides: Partial<PetkitBackend> = {}): PetkitBackend {
     skipScheduledFeed: jest.fn().mockResolvedValue(undefined),
     restoreScheduledFeed: jest.fn().mockResolvedValue(undefined),
     cleanLitterBox: jest.fn().mockResolvedValue(undefined),
+    levelLitterBox: jest.fn().mockResolvedValue(undefined),
     resetLitterPurification: jest.fn().mockResolvedValue(undefined),
     ...overrides,
   } as unknown as PetkitBackend;
@@ -263,6 +264,20 @@ describe('clean_litter_box', () => {
     const api = makeApi();
     await expect(handleToolCall('clean_litter_box', {}, api)).rejects.toThrow();
     expect(api.cleanLitterBox).not.toHaveBeenCalled();
+  });
+});
+
+describe('level_litter_box', () => {
+  it('calls levelLitterBox with validated args', async () => {
+    const api = makeApi();
+    await handleToolCall('level_litter_box', { deviceId: 400 }, api);
+    expect(api.levelLitterBox).toHaveBeenCalledWith(400);
+  });
+
+  it('rejects a missing deviceId', async () => {
+    const api = makeApi();
+    await expect(handleToolCall('level_litter_box', {}, api)).rejects.toThrow();
+    expect(api.levelLitterBox).not.toHaveBeenCalled();
   });
 });
 
