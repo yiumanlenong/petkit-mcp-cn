@@ -40,6 +40,7 @@ function makeApi(overrides: Partial<PetkitBackend> = {}): PetkitBackend {
     cleanLitterBox: jest.fn().mockResolvedValue(undefined),
     levelLitterBox: jest.fn().mockResolvedValue(undefined),
     resetLitterPurification: jest.fn().mockResolvedValue(undefined),
+    updateLitterSettings: jest.fn().mockResolvedValue(undefined),
     ...overrides,
   } as unknown as PetkitBackend;
 }
@@ -278,6 +279,20 @@ describe('level_litter_box', () => {
     const api = makeApi();
     await expect(handleToolCall('level_litter_box', {}, api)).rejects.toThrow();
     expect(api.levelLitterBox).not.toHaveBeenCalled();
+  });
+});
+
+describe('update_litter_box_settings', () => {
+  it('calls updateLitterSettings with validated args', async () => {
+    const api = makeApi();
+    await handleToolCall('update_litter_box_settings', { deviceId: 400, key: 'volume', value: 4 }, api);
+    expect(api.updateLitterSettings).toHaveBeenCalledWith(400, 'volume', 4);
+  });
+
+  it('rejects a missing key', async () => {
+    const api = makeApi();
+    await expect(handleToolCall('update_litter_box_settings', { deviceId: 400, value: 4 }, api)).rejects.toThrow();
+    expect(api.updateLitterSettings).not.toHaveBeenCalled();
   });
 });
 

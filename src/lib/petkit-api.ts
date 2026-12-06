@@ -754,6 +754,21 @@ export class PetkitCloudAPI implements PetkitBackend {
     });
   }
 
+  // Update a single litter box setting (T3-T7) via <type>/updateSettings.
+  // The value is passed as-is: numbers for toggles/levels (e.g. volume 0-10,
+  // toiletNotify 0/1), strings for e.g. language. The endpoint only changes the
+  // keys in kv, so other settings are untouched.
+  async updateLitterSettings(deviceId: number, key: string, value: number | string): Promise<void> {
+    await this.authenticate();
+    return this.withRetry(async () => {
+      const type = await this.litterType(deviceId);
+      await this.post(`${this.baseUrl}${type}/updateSettings`, {
+        id: String(deviceId),
+        kv: JSON.stringify({ [key]: value }),
+      }, this.sessionHeaders());
+    });
+  }
+
   // Start a scooping/cleaning cycle. The box itself refuses to run while a cat is
   // inside (pet detection), but callers should still check the cats are clear first.
   async cleanLitterBox(deviceId: number): Promise<void> {

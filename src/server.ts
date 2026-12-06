@@ -47,6 +47,12 @@ const LitterDeviceArgs = z.object({
   deviceId: DeviceIdSchema,
 });
 
+const UpdateLitterSettingsArgs = z.object({
+  deviceId: DeviceIdSchema,
+  key: z.string().min(1, 'required'),
+  value: z.union([z.number(), z.string()]),
+});
+
 const LITTER_DEVICE_INPUT_SCHEMA = {
   type: 'object',
   properties: {
@@ -136,6 +142,20 @@ export const TOOLS = [
     description:
       'Level the litter surface on a litter box (T3/T4/T5/T6/T7) - smooths the sand out after a cleaning cycle or a refill. This physically moves the drum.',
     inputSchema: LITTER_DEVICE_INPUT_SCHEMA,
+  },
+  {
+    name: 'update_litter_box_settings',
+    description:
+      'Change one setting on a litter box (T3/T4/T5/T6/T7). Safe examples: volume (beep volume, 0-10), toiletNotify (toilet notification, 0/1), workNotify (work notification, 0/1). Only the named key changes; other settings are untouched. Avoid keys that change how the box runs (autoWork, stillTime, autoIntervalMin, camera) unless you know what they do.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        deviceId: { type: 'number', description: 'Numeric device ID (from list_litter_boxes)' },
+        key: { type: 'string', description: 'Setting key, e.g. "volume"' },
+        value: { type: ['number', 'string'], description: 'New value for the setting' },
+      },
+      required: ['deviceId', 'key', 'value'],
+    },
   },
   {
     name: 'reset_litter_purification',
@@ -324,6 +344,12 @@ export async function handleToolCall(name: string, args: unknown, api: PetkitBac
       const { deviceId } = parseArgs(LitterDeviceArgs, args);
       await api.levelLitterBox(deviceId);
       return { content: [{ type: 'text' as const, text: `Started leveling the litter on litter box ${deviceId}` }] };
+    }
+
+    case 'update_litter_box_settings': {
+      const { deviceId, key, value } = parseArgs(UpdateLitterSettingsArgs, args);
+      await api.updateLitterSettings(deviceId, key, value);
+      return { content: [{ type: 'text' as const, text: `Set ${key}=${value} on litter box ${deviceId}` }] };
     }
 
     case 'reset_litter_purification': {
