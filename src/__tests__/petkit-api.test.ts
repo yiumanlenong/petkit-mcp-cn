@@ -117,6 +117,12 @@ describe('PetkitCloudAPI', () => {
     mock.onPost(`${US_BASE_URL}group/family/list`).reply(200, MOCK_GROUP_LIST);
   }
 
+  // Write operations resolve the feeder type from the roster when the feeder was
+  // never listed, so tests that exercise them need the roster mocked too.
+  function mockRoster() {
+    mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, MOCK_DEVICE_ROSTER);
+  }
+
   // --- localWeekdayRepeats ---
 
   describe('localWeekdayRepeats()', () => {
@@ -404,6 +410,7 @@ describe('PetkitCloudAPI', () => {
   describe('feedNow()', () => {
     it('rejects a portion count the model cannot express without making a network call', async () => {
       mockAuthFlow();
+      mockRoster();
 
       // The D4 takes 10/20/30/40/50 raw units, i.e. at most 5 portions.
       await expect(api.feedNow(100, 6)).rejects.toThrow(/only accepts these amounts/);
@@ -413,6 +420,7 @@ describe('PetkitCloudAPI', () => {
 
     it('turns portions into the raw amount the D4 expects', async () => {
       mockAuthFlow();
+      mockRoster();
       mock.onPost(`${US_BASE_URL}d4/saveDailyFeed`).reply(200, { result: {} });
 
       await api.feedNow(100, 2);
@@ -423,6 +431,38 @@ describe('PetkitCloudAPI', () => {
       expect(body.get('deviceId')).toBe('100');
       expect(body.get('time')).toBe('-1');
     });
+
+    it('resolves a d4h feeder from the roster instead of defaulting to d4', async () => {
+      // Regression test for the live 703 "Device not found": in a fresh process the
+      // device-type cache is empty, so feedNow used to post to d4/saveDailyFeed for
+      // every feeder, and the cloud rejected it for a SOLO (d4h). The type must come
+      // from the roster when the feeder was never listed.
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, {
+        result: { devices: [{ id: 300, type: 'D4H' }], hasRelay: false },
+      });
+      mock.onPost(`${US_BASE_URL}d4h/device_detail`).reply(200, { result: { state: {} } });
+      mock.onPost(`${US_BASE_URL}d4h/saveDailyFeed`).reply(200, { result: {} });
+
+      await api.feedNow(300, 1);
+
+      expect(mock.history.post.filter(req => req.url === `${US_BASE_URL}d4/saveDailyFeed`)).toHaveLength(0);
+      const feedCall = mock.history.post.find(req => req.url === `${US_BASE_URL}d4h/saveDailyFeed`);
+      expect(feedCall).toBeDefined();
+      const body = new URLSearchParams(feedCall!.data as string);
+      expect(body.get('deviceId')).toBe('300');
+      expect(body.get('amount')).toBe('10');
+    });
+
+    it('throws a clear error when the feeder is not in the roster at all', async () => {
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, {
+        result: { devices: [{ id: 100, type: 'D4' }], hasRelay: false },
+      });
+
+      await expect(api.feedNow(999, 1)).rejects.toThrow(/not a feeder in this account's roster/);
+      expect(mock.history.post.filter(req => req.url?.includes('saveDailyFeed'))).toHaveLength(0);
+    });
   });
 
   // --- updateFeederSetting ---
@@ -430,6 +470,7 @@ describe('PetkitCloudAPI', () => {
   describe('updateFeederSetting()', () => {
     it('sends the setting as a JSON-encoded kv pair', async () => {
       mockAuthFlow();
+      mockRoster();
       mock.onPost(`${US_BASE_URL}d4/updateSettings`).reply(200, { result: {} });
 
       await api.updateFeederSetting(100, 'manualLock', 1);
@@ -449,6 +490,7 @@ describe('PetkitCloudAPI', () => {
   ] as const)('%s()', (method, endpoint) => {
     it(`posts to d4/${endpoint} with the feed id as "s" + seconds since midnight`, async () => {
       mockAuthFlow();
+      mockRoster();
       mock.onPost(`${US_BASE_URL}d4/${endpoint}`).reply(200, { result: {} });
 
       await api[method](100, 24300);
@@ -466,6 +508,7 @@ describe('PetkitCloudAPI', () => {
       try {
         const amsterdamApi = new PetkitCloudAPI({ ...credentials(), timezone: 'Europe/Amsterdam' }, { retryDelays: [0, 0, 0] });
         mockAuthFlow();
+        mockRoster();
         mock.onPost(`${US_BASE_URL}d4/${endpoint}`).reply(200, { result: {} });
 
         await amsterdamApi[method](100, 24300);
@@ -490,6 +533,7 @@ describe('PetkitCloudAPI', () => {
   describe('error handling', () => {
     it('re-authenticates and retries once on a session-expired error (code 5)', async () => {
       mockAuthFlow();
+      mockRoster();
       let feedAttempts = 0;
       mock.onPost(`${US_BASE_URL}d4/saveDailyFeed`).reply(() => {
         feedAttempts++;
@@ -508,6 +552,7 @@ describe('PetkitCloudAPI', () => {
 
     it('retries with backoff on a server-busy error (code 1) and eventually succeeds', async () => {
       mockAuthFlow();
+      mockRoster();
       let feedAttempts = 0;
       mock.onPost(`${US_BASE_URL}d4/saveDailyFeed`).reply(() => {
         feedAttempts++;
@@ -537,6 +582,7 @@ describe('PetkitCloudAPI', () => {
       mock.onPost(REGION_SERVER_URL).reply(200, MOCK_REGION_LIST);
       mock.onPost(`${US_BASE_URL}user/login`).reply(200, MOCK_LOGIN_RESPONSE);
       mock.onPost(`${US_BASE_URL}group/family/list`).reply(200, MOCK_GROUP_LIST);
+      mockRoster();
       let feedAttempts = 0;
       mock.onPost(`${US_BASE_URL}d4/saveDailyFeed`).reply(() => {
         feedAttempts++;
@@ -555,6 +601,7 @@ describe('PetkitCloudAPI', () => {
 
     it('retries on a network error and eventually throws once retries are exhausted', async () => {
       mockAuthFlow();
+      mockRoster();
       mock.onPost(`${US_BASE_URL}d4/saveDailyFeed`).networkError();
 
       await expect(api.feedNow(100, 1)).rejects.toThrow();

@@ -547,10 +547,27 @@ export class PetkitCloudAPI implements PetkitBackend {
     });
   }
 
-  // Control endpoints are addressed as <type>/<endpoint>; the type is remembered from
-  // the last listing and falls back to d4 for a device that was never listed.
-  private typePrefix(deviceId: number): FeederType {
-    return this.deviceTypes.get(deviceId) ?? 'd4';
+  // Control endpoints are addressed as <type>/<endpoint>. The type is cached from
+  // the last listing; when a device was never listed in this process (a fresh MCP
+  // server), resolve it from the device roster instead of guessing d4 - the wrong
+  // prefix makes the cloud answer 703 "Device not found" (SOLO is d4h, 双子星 is
+  // d4sh). Throws when the device is not a feeder in this account's roster.
+  private async typePrefix(deviceId: number): Promise<FeederType> {
+    const cached = this.deviceTypes.get(deviceId);
+    if (cached) {
+      return cached;
+    }
+    for (const device of await this.rosterDevices()) {
+      const type = asFeederType(device.type);
+      if (type) {
+        this.deviceTypes.set(device.id, type);
+      }
+    }
+    const resolved = this.deviceTypes.get(deviceId);
+    if (!resolved) {
+      throw new Error(`Device ${deviceId} is not a feeder in this account's roster`);
+    }
+    return resolved;
   }
 
   async feedNow(deviceId: number, portions: number, hopper?: 1 | 2): Promise<void> {
@@ -559,7 +576,7 @@ export class PetkitCloudAPI implements PetkitBackend {
     }
 
     await this.authenticate();
-    const type = this.typePrefix(deviceId);
+    const type = await this.typePrefix(deviceId);
     const dual = DUAL_HOPPER_TYPES.includes(type);
     if (dual && hopper !== 1 && hopper !== 2) {
       throw new Error(`${type.toUpperCase()} has two hoppers: pass hopper 1 or 2 to choose which one dispenses`);
@@ -631,7 +648,8 @@ export class PetkitCloudAPI implements PetkitBackend {
 
     await this.authenticate();
     return this.withRetry(async () => {
-      await this.post(`${this.baseUrl}${this.typePrefix(deviceId)}/${endpoint}`, {
+      const type = await this.typePrefix(deviceId);
+      await this.post(`${this.baseUrl}${type}/${endpoint}`, {
         day: localDayCompact(this.timezone()),
         deviceId: String(deviceId),
         id: `s${feedTime}`,
@@ -662,7 +680,8 @@ export class PetkitCloudAPI implements PetkitBackend {
   async updateFeederSetting(deviceId: number, key: string, value: number): Promise<void> {
     await this.authenticate();
     return this.withRetry(async () => {
-      await this.post(`${this.baseUrl}${this.typePrefix(deviceId)}/updateSettings`, {
+      const type = await this.typePrefix(deviceId);
+      await this.post(`${this.baseUrl}${type}/updateSettings`, {
         id: String(deviceId),
         kv: JSON.stringify({ [key]: value }),
       }, this.sessionHeaders());
