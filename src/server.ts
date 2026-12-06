@@ -306,8 +306,12 @@ function summarizeLitter(b: LitterBox) {
   ].filter((code): code is string => code !== null);
 
   const work = b.state.workState;
+  // workProcess is the phase of the running operation (reverse-engineered live
+  // 2026-12-06): 10 running, 20 paused, 30 ending (transient, clears to idle).
   const status = work
-    ? (work.workMode !== null ? (LITTER_WORK_MODES[work.workMode] ?? `working (mode ${work.workMode})`) : 'working')
+    ? (work.workProcess === 20 ? 'paused'
+      : work.workProcess === 30 ? 'ending'
+      : work.workMode !== null ? (LITTER_WORK_MODES[work.workMode] ?? `working (mode ${work.workMode})`) : 'working')
     : 'idle';
 
   return {

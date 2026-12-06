@@ -256,6 +256,24 @@ describe('list_litter_boxes', () => {
     expect(parsed[0].status).toBe('cleaning');
     expect(parsed[0].workState).toEqual({ workMode: 0, workReason: 2, workProcess: 10, stopTime: 600 });
   });
+
+  it("reports status 'paused' when workProcess is 20", async () => {
+    const box = makeBox();
+    box.state.workState = { workMode: 4, workReason: 2, workProcess: 20, stopTime: 600 };
+    const api = makeApi({ getLitterBoxes: jest.fn().mockResolvedValue([box]) });
+    const result = await handleToolCall('list_litter_boxes', {}, api);
+    const parsed = JSON.parse(textOf(result));
+    expect(parsed[0].status).toBe('paused');
+  });
+
+  it("reports status 'ending' when workProcess is 30", async () => {
+    const box = makeBox();
+    box.state.workState = { workMode: 4, workReason: 2, workProcess: 30, stopTime: 600 };
+    const api = makeApi({ getLitterBoxes: jest.fn().mockResolvedValue([box]) });
+    const result = await handleToolCall('list_litter_boxes', {}, api);
+    const parsed = JSON.parse(textOf(result));
+    expect(parsed[0].status).toBe('ending');
+  });
 });
 
 describe('clean_litter_box', () => {
