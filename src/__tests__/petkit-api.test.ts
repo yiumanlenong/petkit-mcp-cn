@@ -482,6 +482,21 @@ describe('PetkitCloudAPI', () => {
     });
   });
 
+  describe('resetFeederDesiccant()', () => {
+    it('posts deviceId to the desiccantReset endpoint', async () => {
+      mockAuthFlow();
+      mockRoster();
+      mock.onPost(`${US_BASE_URL}d4/desiccantReset`).reply(200, { result: {} });
+
+      await api.resetFeederDesiccant(100);
+
+      const call = mock.history.post.find(req => req.url === `${US_BASE_URL}d4/desiccantReset`);
+      expect(call).toBeDefined();
+      const body = new URLSearchParams(call!.data as string);
+      expect(body.get('deviceId')).toBe('100');
+    });
+  });
+
   // --- litter box listing ---
 
   describe('getLitterBoxes()', () => {

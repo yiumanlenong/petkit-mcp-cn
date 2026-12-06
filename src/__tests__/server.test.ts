@@ -35,6 +35,7 @@ function makeApi(overrides: Partial<PetkitBackend> = {}): PetkitBackend {
     getWaterFountains: jest.fn().mockResolvedValue([]),
     feedNow: jest.fn().mockResolvedValue(undefined),
     updateFeederSetting: jest.fn().mockResolvedValue(undefined),
+    resetFeederDesiccant: jest.fn().mockResolvedValue(undefined),
     skipScheduledFeed: jest.fn().mockResolvedValue(undefined),
     restoreScheduledFeed: jest.fn().mockResolvedValue(undefined),
     cleanLitterBox: jest.fn().mockResolvedValue(undefined),
@@ -179,6 +180,20 @@ describe('update_feeder_setting', () => {
     await expect(
       handleToolCall('update_feeder_setting', { deviceId: 100, key: 'manualLock' }, api)
     ).rejects.toThrow();
+  });
+});
+
+describe('reset_feeder_desiccant', () => {
+  it('calls resetFeederDesiccant with validated args', async () => {
+    const api = makeApi();
+    await handleToolCall('reset_feeder_desiccant', { deviceId: 100 }, api);
+    expect(api.resetFeederDesiccant).toHaveBeenCalledWith(100);
+  });
+
+  it('rejects a missing deviceId', async () => {
+    const api = makeApi();
+    await expect(handleToolCall('reset_feeder_desiccant', {}, api)).rejects.toThrow();
+    expect(api.resetFeederDesiccant).not.toHaveBeenCalled();
   });
 });
 

@@ -47,6 +47,10 @@ const LitterDeviceArgs = z.object({
   deviceId: DeviceIdSchema,
 });
 
+const FeederDeviceArgs = z.object({
+  deviceId: DeviceIdSchema,
+});
+
 const UpdateLitterSettingsArgs = z.object({
   deviceId: DeviceIdSchema,
   key: z.string().min(1, 'required'),
@@ -62,6 +66,14 @@ const LITTER_DEVICE_INPUT_SCHEMA = {
   type: 'object',
   properties: {
     deviceId: { type: 'number', description: 'Numeric device ID (from list_litter_boxes)' },
+  },
+  required: ['deviceId'],
+} as const;
+
+const FEEDER_DEVICE_INPUT_SCHEMA = {
+  type: 'object',
+  properties: {
+    deviceId: { type: 'number', description: 'Numeric device ID (from list_feeders)' },
   },
   required: ['deviceId'],
 } as const;
@@ -119,6 +131,12 @@ export const TOOLS = [
       },
       required: ['deviceId', 'key', 'value'],
     },
+  },
+  {
+    name: 'reset_feeder_desiccant',
+    description:
+      'Reset the desiccant (drying agent) counter on a feeder (D4/D4S/D4H/D4SH). Only call this after physically replacing the desiccant packet - otherwise the remaining-days reading lies. The current remaining days are shown as desiccantLeftDays in list_feeders.',
+    inputSchema: FEEDER_DEVICE_INPUT_SCHEMA,
   },
   {
     name: 'skip_scheduled_feed',
@@ -353,6 +371,12 @@ export async function handleToolCall(name: string, args: unknown, api: PetkitBac
       const { deviceId, key, value } = parseArgs(UpdateFeederSettingArgs, args);
       await api.updateFeederSetting(deviceId, key, value);
       return { content: [{ type: 'text' as const, text: `Set ${key}=${value} on feeder ${deviceId}` }] };
+    }
+
+    case 'reset_feeder_desiccant': {
+      const { deviceId } = parseArgs(FeederDeviceArgs, args);
+      await api.resetFeederDesiccant(deviceId);
+      return { content: [{ type: 'text' as const, text: `Reset the desiccant counter on feeder ${deviceId}` }] };
     }
 
     case 'skip_scheduled_feed': {

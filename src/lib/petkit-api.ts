@@ -717,6 +717,22 @@ export class PetkitCloudAPI implements PetkitBackend {
     });
   }
 
+  // Reset the desiccant (drying agent) counter on a feeder. The endpoint is
+  // <type>/desiccantReset for D4/D4S/D4H/D4SH (the only types this server
+  // supports); the old snake_case desiccant_reset is only for the original
+  // YumShare / Mini, which are not in FeederType. Only call this after
+  // physically replacing the desiccant packet - otherwise the remaining-days
+  // reading lies. Params are just {deviceId} (py-petkit-api).
+  async resetFeederDesiccant(deviceId: number): Promise<void> {
+    await this.authenticate();
+    return this.withRetry(async () => {
+      const type = await this.typePrefix(deviceId);
+      await this.post(`${this.baseUrl}${type}/desiccantReset`, {
+        deviceId: String(deviceId),
+      }, this.sessionHeaders());
+    });
+  }
+
   // Litter box control goes through the cloud (the T6 is Wi-Fi), unlike the BLE
   // fountains. Endpoints and command numbers are from py-petkit-api, the reference
   // client: <type>/controlDevice takes id, kv (JSON) and type (the action word).

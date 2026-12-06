@@ -179,6 +179,9 @@ export interface PetkitBackend {
   // Dual hopper feeders (D4S/D4SH) also need to know which hopper to dispense from.
   feedNow(deviceId: number, portions: number, hopper?: 1 | 2): Promise<void>;
   updateFeederSetting(deviceId: number, key: string, value: number): Promise<void>;
+  // Desiccant counter reset. Only call after physically replacing the desiccant
+  // packet - otherwise the remaining-days reading lies.
+  resetFeederDesiccant(deviceId: number): Promise<void>;
   saveFeedPlan(deviceId: number, plan: FeedPlanDay[]): Promise<void>;
   skipScheduledFeed(deviceId: number, feedTime: number): Promise<void>;
   restoreScheduledFeed(deviceId: number, feedTime: number): Promise<void>;
