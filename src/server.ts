@@ -43,6 +43,18 @@ const ScheduledFeedArgs = z.object({
   feedTime: z.number().int().min(0).max(86399),
 });
 
+const LitterDeviceArgs = z.object({
+  deviceId: DeviceIdSchema,
+});
+
+const LITTER_DEVICE_INPUT_SCHEMA = {
+  type: 'object',
+  properties: {
+    deviceId: { type: 'number', description: 'Numeric device ID (from list_litter_boxes)' },
+  },
+  required: ['deviceId'],
+} as const;
+
 const SCHEDULED_FEED_INPUT_SCHEMA = {
   type: 'object',
   properties: {
@@ -112,6 +124,18 @@ export const TOOLS = [
     description:
       "List the account's PetKit litter boxes (T3/T4/T5/T6/T7) with their warnings and consumables: box full, cat litter low, deodorising liquid low/empty, low battery, pet error, unusually frequent visits, sand level, purification module days left and waste bag usage. Read-only.",
     inputSchema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'clean_litter_box',
+    description:
+      'Start a scooping/cleaning cycle on a litter box (T3/T4/T5/T6/T7). The box itself refuses to run while a cat is inside, but check the cats are clear first anyway - this physically moves the drum.',
+    inputSchema: LITTER_DEVICE_INPUT_SCHEMA,
+  },
+  {
+    name: 'reset_litter_purification',
+    description:
+      'Reset the N60 purification-module counter on a T6/T7 litter box (purificationReset). Only call this after physically replacing the purification module - otherwise the remaining-days reading will lie. Refuses on other models.',
+    inputSchema: LITTER_DEVICE_INPUT_SCHEMA,
   },
   {
     name: 'list_water_fountains',
@@ -259,6 +283,18 @@ export async function handleToolCall(name: string, args: unknown, api: PetkitBac
       return {
         content: [{ type: 'text' as const, text: JSON.stringify(boxes.map(summarizeLitter), null, 2) }],
       };
+    }
+
+    case 'clean_litter_box': {
+      const { deviceId } = parseArgs(LitterDeviceArgs, args);
+      await api.cleanLitterBox(deviceId);
+      return { content: [{ type: 'text' as const, text: `Started a cleaning cycle on litter box ${deviceId}` }] };
+    }
+
+    case 'reset_litter_purification': {
+      const { deviceId } = parseArgs(LitterDeviceArgs, args);
+      await api.resetLitterPurification(deviceId);
+      return { content: [{ type: 'text' as const, text: `Reset the purification module counter on litter box ${deviceId}` }] };
     }
 
     case 'list_water_fountains': {

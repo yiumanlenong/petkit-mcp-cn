@@ -37,6 +37,8 @@ function makeApi(overrides: Partial<PetkitBackend> = {}): PetkitBackend {
     updateFeederSetting: jest.fn().mockResolvedValue(undefined),
     skipScheduledFeed: jest.fn().mockResolvedValue(undefined),
     restoreScheduledFeed: jest.fn().mockResolvedValue(undefined),
+    cleanLitterBox: jest.fn().mockResolvedValue(undefined),
+    resetLitterPurification: jest.fn().mockResolvedValue(undefined),
     ...overrides,
   } as unknown as PetkitBackend;
 }
@@ -208,6 +210,34 @@ describe('restore_scheduled_feed', () => {
       handleToolCall('restore_scheduled_feed', { deviceId: 100, feedTime: 24300.5 }, api)
     ).rejects.toThrow();
     expect(api.restoreScheduledFeed).not.toHaveBeenCalled();
+  });
+});
+
+describe('clean_litter_box', () => {
+  it('calls cleanLitterBox with validated args', async () => {
+    const api = makeApi();
+    await handleToolCall('clean_litter_box', { deviceId: 400 }, api);
+    expect(api.cleanLitterBox).toHaveBeenCalledWith(400);
+  });
+
+  it('rejects a missing deviceId', async () => {
+    const api = makeApi();
+    await expect(handleToolCall('clean_litter_box', {}, api)).rejects.toThrow();
+    expect(api.cleanLitterBox).not.toHaveBeenCalled();
+  });
+});
+
+describe('reset_litter_purification', () => {
+  it('calls resetLitterPurification with validated args', async () => {
+    const api = makeApi();
+    await handleToolCall('reset_litter_purification', { deviceId: 400 }, api);
+    expect(api.resetLitterPurification).toHaveBeenCalledWith(400);
+  });
+
+  it('rejects a missing deviceId', async () => {
+    const api = makeApi();
+    await expect(handleToolCall('reset_litter_purification', {}, api)).rejects.toThrow();
+    expect(api.resetLitterPurification).not.toHaveBeenCalled();
   });
 });
 

@@ -78,6 +78,26 @@ const DUAL_HOPPER_TYPES: FeederType[] = ['d4s', 'd4sh'];
 const FOUNTAIN_TYPES: WaterFountainType[] = ['ctw3', 'w4', 'w5', 'ctw2'];
 // Litter boxes answer <type>/device_detail like the feeders, with their own state shape.
 const LITTER_TYPES: LitterBoxType[] = ['t3', 't4', 't5', 't6', 't7'];
+// Litter box control commands (LBCommand in py-petkit-api, the reference client).
+// Sent as {"<action>_action": <command>} to <type>/controlDevice.
+const LITTER_COMMANDS = {
+  CLEANING: 0, // start a scooping/cleaning cycle
+  DUMPING: 1, // dump litter into the waste drawer
+  ODOR_REMOVAL: 2, // N60 fan deodorising (T5/T6)
+  RESETTING: 3,
+  LEVELING: 4, // level the litter surface
+  CALIBRATING: 5,
+  RESET_DEODOR: 6,
+  LIGHT: 7,
+  RESET_N50_DEODOR: 8,
+  MAINTENANCE: 9,
+  RESET_N60_DEODOR: 10,
+} as const;
+// Control actions (DeviceAction in py-petkit-api). The request also carries a
+// "type" field equal to the action word ("start", "stop", ...).
+const LITTER_ACTIONS = ['start', 'stop', 'continue', 'end', 'power'] as const;
+// Only T6/T7 have the N60 purification module (and its purificationReset endpoint).
+const N60_PURIFICATION_TYPES: LitterBoxType[] = ['t6', 't7'];
 
 // Faults come back as flat state fields (errorCode/errorMsg/errorLevel/errorDetail) and
 // only when something is wrong - a healthy feeder omits them entirely.
@@ -172,6 +192,9 @@ export class PetkitCloudAPI implements PetkitBackend {
   // Device type per id, learned while listing, so the control endpoints can be
   // addressed as <type>/<endpoint> instead of assuming every feeder is a d4.
   private deviceTypes = new Map<number, FeederType>();
+  // Same for litter boxes, so control endpoints use the real type (t6, ...) instead
+  // of a guessed prefix.
+  private litterTypes = new Map<number, LitterBoxType>();
 
   constructor(credentials: PetkitCredentials, options: PetkitAPIOptions = {}) {
     this.credentials = credentials;
@@ -684,6 +707,64 @@ export class PetkitCloudAPI implements PetkitBackend {
       await this.post(`${this.baseUrl}${type}/updateSettings`, {
         id: String(deviceId),
         kv: JSON.stringify({ [key]: value }),
+      }, this.sessionHeaders());
+    });
+  }
+
+  // Litter box control goes through the cloud (the T6 is Wi-Fi), unlike the BLE
+  // fountains. Endpoints and command numbers are from py-petkit-api, the reference
+  // client: <type>/controlDevice takes id, kv (JSON) and type (the action word).
+  private async litterType(deviceId: number): Promise<LitterBoxType> {
+    const cached = this.litterTypes.get(deviceId);
+    if (cached) {
+      return cached;
+    }
+    for (const device of await this.rosterDevices()) {
+      const type = asLitterType(device.type);
+      if (type) {
+        this.litterTypes.set(device.id, type);
+      }
+    }
+    const resolved = this.litterTypes.get(deviceId);
+    if (!resolved) {
+      throw new Error(`Device ${deviceId} is not a litter box in this account's roster`);
+    }
+    return resolved;
+  }
+
+  private async postLitterControl(
+    deviceId: number,
+    action: (typeof LITTER_ACTIONS)[number],
+    command: number,
+  ): Promise<void> {
+    await this.authenticate();
+    return this.withRetry(async () => {
+      const type = await this.litterType(deviceId);
+      await this.post(`${this.baseUrl}${type}/controlDevice`, {
+        id: String(deviceId),
+        kv: JSON.stringify({ [`${action}_action`]: command }),
+        type: action,
+      }, this.sessionHeaders());
+    });
+  }
+
+  // Start a scooping/cleaning cycle. The box itself refuses to run while a cat is
+  // inside (pet detection), but callers should still check the cats are clear first.
+  async cleanLitterBox(deviceId: number): Promise<void> {
+    return this.postLitterControl(deviceId, 'start', LITTER_COMMANDS.CLEANING);
+  }
+
+  // Reset the N60 purification-module counter (T6/T7 only). Only call this after
+  // physically replacing the module - otherwise the remaining-days reading lies.
+  async resetLitterPurification(deviceId: number): Promise<void> {
+    await this.authenticate();
+    return this.withRetry(async () => {
+      const type = await this.litterType(deviceId);
+      if (!N60_PURIFICATION_TYPES.includes(type)) {
+        throw new Error(`Only T6/T7 litter boxes have an N60 purification module (device ${deviceId} is ${type.toUpperCase()})`);
+      }
+      await this.post(`${this.baseUrl}${type}/purificationReset`, {
+        deviceId: String(deviceId),
       }, this.sessionHeaders());
     });
   }

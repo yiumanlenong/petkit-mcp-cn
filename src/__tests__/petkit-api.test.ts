@@ -482,6 +482,59 @@ describe('PetkitCloudAPI', () => {
     });
   });
 
+  // --- litter box control ---
+
+  describe('litter box control', () => {
+    const T6_ROSTER = {
+      result: { devices: [{ id: 400, type: 'T6' }], hasRelay: false },
+    };
+
+    it('starts a cleaning cycle on a T6 resolved from the roster', async () => {
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, T6_ROSTER);
+      mock.onPost(`${US_BASE_URL}t6/controlDevice`).reply(200, { result: {} });
+
+      await api.cleanLitterBox(400);
+
+      const call = mock.history.post.find(req => req.url === `${US_BASE_URL}t6/controlDevice`);
+      expect(call).toBeDefined();
+      const body = new URLSearchParams(call!.data as string);
+      expect(body.get('id')).toBe('400');
+      expect(JSON.parse(body.get('kv')!)).toEqual({ start_action: 0 });
+      expect(body.get('type')).toBe('start');
+    });
+
+    it('throws a clear error when the device is not a litter box', async () => {
+      mockAuthFlow();
+      mockRoster(); // D4 feeder + W5 fountain only
+
+      await expect(api.cleanLitterBox(100)).rejects.toThrow(/not a litter box in this account's roster/);
+      expect(mock.history.post.filter(req => req.url?.includes('controlDevice'))).toHaveLength(0);
+    });
+
+    it('resets the N60 purification counter on a T6', async () => {
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, T6_ROSTER);
+      mock.onPost(`${US_BASE_URL}t6/purificationReset`).reply(200, { result: {} });
+
+      await api.resetLitterPurification(400);
+
+      const call = mock.history.post.find(req => req.url === `${US_BASE_URL}t6/purificationReset`);
+      expect(call).toBeDefined();
+      expect(new URLSearchParams(call!.data as string).get('deviceId')).toBe('400');
+    });
+
+    it('refuses the purification reset on a T5 without calling the endpoint', async () => {
+      mockAuthFlow();
+      mock.onPost(`${US_BASE_URL}discovery/device_roster_v2`).reply(200, {
+        result: { devices: [{ id: 401, type: 'T5' }], hasRelay: false },
+      });
+
+      await expect(api.resetLitterPurification(401)).rejects.toThrow(/Only T6\/T7/);
+      expect(mock.history.post.filter(req => req.url?.includes('purificationReset'))).toHaveLength(0);
+    });
+  });
+
   // --- skip / restore scheduled feed ---
 
   describe.each([

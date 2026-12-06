@@ -168,4 +168,8 @@ export interface PetkitBackend {
   saveFeedPlan(deviceId: number, plan: FeedPlanDay[]): Promise<void>;
   skipScheduledFeed(deviceId: number, feedTime: number): Promise<void>;
   restoreScheduledFeed(deviceId: number, feedTime: number): Promise<void>;
+  // Litter box control (cloud, T3-T7). Cleaning starts a scooping cycle; the
+  // purification reset is T6/T7 only and must follow a physical module replacement.
+  cleanLitterBox(deviceId: number): Promise<void>;
+  resetLitterPurification(deviceId: number): Promise<void>;
 }
