@@ -3,3 +3,8 @@ dist/
 coverage/
 *.tgz
 .vscode/
+.env
+.env.*
+credentials.env
+session.json
+auth.json
