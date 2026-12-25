@@ -113,7 +113,7 @@
 启动服务器前设置以下环境变量：
 
 ```bash
-export PETKIT_EMAIL="your@email.com"
+export PETKIT_EMAIL="13800000000"   # 中国区填手机号，见下
 export PETKIT_PASSWORD="yourpassword"
 export PETKIT_REGION="China"   # 地区名必须与 regionservers 接口返回的一致；
                                # 服务器发 en-US 请求头，返回的是英文名，所以这里是 "China" 而不是 "中国"
@@ -124,6 +124,8 @@ export PETKIT_SESSION_FILE="$HOME/.petkit-mcp-cn/session.json"   # 可选，登�
 **注意：**中国区账号用**手机号**登录，而不是邮箱 —— `PETKIT_EMAIL` 填注册小佩宠物时用的手机号；用邮箱登录会报 125「手机号未注册」。
 
 **注意：**小佩宠物账号密码长度限制为 6-14 位。更长的密码会以通用的「用户名或密码错误」提示登录失败，与真正的密码错误无法区分 —— 如果登录意外失败，先检查这一点。
+
+**登录报 122「用户名或密码不正确」排查：**先确认 `PETKIT_EMAIL` 填的是纯手机号（不带 `86-` 前缀）、`PETKIT_REGION` 填 `China`（不是「中国」）、密码 6-14 位且与 App 里一致。2026-12-24 实测大陆区手机号副号全新密码登录正常；若 App 能登录而这里报 122，改过密码后先在 App 退出重登确认新密码可用，再更新 `PETKIT_PASSWORD` 并删掉旧 session 缓存重试。
 
 **Session 缓存：**登录后返回的 session 有效期约 36 小时，服务器会把它存到 `~/.petkit-mcp-cn/session.json`（仅所有者可读，`PETKIT_SESSION_FILE` 可改位置，设为空字符串则禁用）。下次启动直接复用 session，不再重新登录 —— 小佩宠物账号只允许一个会话，重新登录会把手机 App 踢下线，复用 session 则不会。session 过期、或手机 App 先登录导致它失效时，下次调用会自动重新登录一次（顶掉 App 一次），然后重新缓存。
 
@@ -146,9 +148,9 @@ export PETKIT_SESSION_FILE="$HOME/.petkit-mcp-cn/session.json"   # 可选，登�
       "command": "npx",
       "args": ["petkit-mcp-cn"],
       "env": {
-        "PETKIT_EMAIL": "your@email.com",
+        "PETKIT_EMAIL": "13800000000",
         "PETKIT_PASSWORD": "yourpassword",
-        "PETKIT_REGION": "中国"
+        "PETKIT_REGION": "China"
       }
     }
   }
